@@ -10,7 +10,8 @@
 <title>3D Anatomy Identification — Upper Limb, Pectoral Region &amp; Back</title>
 <style>
   /* Bugatti-style system: monochrome chrome, model is the hero.
-     Tissue colours + gold highlight live on the model only. */
+     Tissue colours live on the model only; the asked structure is
+     outlined transparently and enlarged a little, keeping its own colour. */
   *{box-sizing:border-box}
   :root{
     --bg:#000000; --panel:#0d0d0d; --panel2:#141414; --panel3:#1f1f1f;
@@ -149,8 +150,8 @@
   #scene canvas{display:block}
   /* atlas name label + leader line (study view; quiz only after answer) */
   #leaderSvg{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-events:none;display:none}
-  #leaderSvg line{stroke:var(--gold);stroke-width:1}
-  #leaderSvg circle{fill:var(--gold)}
+  #leaderSvg line{stroke:var(--ink);stroke-width:1}
+  #leaderSvg circle{fill:var(--ink)}
   #structLabel{
     position:absolute;z-index:11;display:none;pointer-events:none;max-width:52%;
     background:color-mix(in srgb,var(--bg) 78%,transparent);border:1px solid var(--line-strong);
@@ -401,7 +402,7 @@
             <span><i class="dot" style="background:#f2c14e"></i>Nerve</span>
             <span><i class="dot" style="background:#c0392b"></i>Artery</span>
             <span><i class="dot" style="background:#3b82c4"></i>Vein</span>
-            <span><i class="dot" style="background:#fbbf24"></i>Highlighted</span>
+            <span><i class="dot" style="background:transparent;border:2px solid var(--ink)"></i>Highlighted</span>
           </div>
           <p>3D model: <a href="https://www.z-anatomy.com/" target="_blank" rel="noopener">Z-Anatomy</a> —
             the libre 3D atlas of anatomy (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>),
@@ -465,7 +466,7 @@
       <div id="quizUI" class="card">
         <div class="card-label"><span><span id="qCatLabel">Structure</span> · <span id="qCat"></span></span><span class="drag">Drag to rotate</span></div>
         <h2 class="q-title" id="question">Name the highlighted <span class="cat" id="qCatWord">structure</span></h2>
-        <p class="sub">Traced in gold — spelling slips are forgiven.</p>
+        <p class="sub">Outlined and enlarged a little, in its own colour — spelling slips are forgiven.</p>
         <form id="answerRow" autocomplete="off">
           <input id="answer" type="text" placeholder="Type the name…" aria-label="Your answer"
                  autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
@@ -516,7 +517,7 @@
           <span><i class="dot" style="background:#f2c14e"></i>Nerve</span>
           <span><i class="dot" style="background:#c0392b"></i>Artery</span>
           <span><i class="dot" style="background:#3b82c4"></i>Vein</span>
-          <span><i class="dot" style="background:#fbbf24"></i>Highlighted</span>
+          <span><i class="dot" style="background:transparent;border:2px solid var(--ink)"></i>Highlighted</span>
         </div>
         <p style="margin:0">3D model: <a href="https://www.z-anatomy.com/" target="_blank" rel="noopener">Z-Anatomy</a> —
           the libre 3D atlas of anatomy (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>),
@@ -733,8 +734,8 @@ var CATS=[
 var CATALOG=[
 ["Clavicle (right)", "Bone", "Right", "Shoulder girdle", "ant"],
 ["Clavicle (left)", "Bone", "Left", "Shoulder girdle", "ant"],
-["Scapula (right)", "Bone", "Right", "Shoulder girdle", "ant"],
-["Scapula (left)", "Bone", "Left", "Shoulder girdle", "ant"],
+["Scapula (right)", "Bone", "Right", "Shoulder girdle", "post"],
+["Scapula (left)", "Bone", "Left", "Shoulder girdle", "post"],
 ["Humerus (right)", "Bone", "Right", "Arm", "ant"],
 ["Humerus (left)", "Bone", "Left", "Arm", "ant"],
 ["Radius (right)", "Bone", "Right", "Forearm", "ant"],
@@ -949,44 +950,44 @@ var CATALOG=[
 ["Brachialis muscle (left)", "Muscle", "Left", "Arm", "ant"],
 ["Coracobrachialis muscle (right)", "Muscle", "Right", "Arm", "ant"],
 ["Coracobrachialis muscle (left)", "Muscle", "Left", "Arm", "ant"],
-["Lateral head of triceps brachii (right)", "Muscle", "Right", "Arm", "ant"],
-["Lateral head of triceps brachii (left)", "Muscle", "Left", "Arm", "ant"],
+["Lateral head of triceps brachii (right)", "Muscle", "Right", "Arm", "post"],
+["Lateral head of triceps brachii (left)", "Muscle", "Left", "Arm", "post"],
 ["Long head of biceps brachii (right)", "Muscle", "Right", "Arm", "ant"],
 ["Long head of biceps brachii (left)", "Muscle", "Left", "Arm", "ant"],
-["Long head of triceps brachii (right)", "Muscle", "Right", "Arm", "ant"],
-["Long head of triceps brachii (left)", "Muscle", "Left", "Arm", "ant"],
-["Medial head of triceps brachii (right)", "Muscle", "Right", "Arm", "ant"],
-["Medial head of triceps brachii (left)", "Muscle", "Left", "Arm", "ant"],
+["Long head of triceps brachii (right)", "Muscle", "Right", "Arm", "post"],
+["Long head of triceps brachii (left)", "Muscle", "Left", "Arm", "post"],
+["Medial head of triceps brachii (right)", "Muscle", "Right", "Arm", "post"],
+["Medial head of triceps brachii (left)", "Muscle", "Left", "Arm", "post"],
 ["Short head of biceps brachii (right)", "Muscle", "Right", "Arm", "ant"],
 ["Short head of biceps brachii (left)", "Muscle", "Left", "Arm", "ant"],
 ["Abductor pollicis longus (right)", "Muscle", "Right", "Forearm", "postlat"],
 ["Abductor pollicis longus (left)", "Muscle", "Left", "Forearm", "postlat"],
-["Anconeus muscle (right)", "Muscle", "Right", "Forearm", "ant"],
-["Anconeus muscle (left)", "Muscle", "Left", "Forearm", "ant"],
+["Anconeus muscle (right)", "Muscle", "Right", "Forearm", "post"],
+["Anconeus muscle (left)", "Muscle", "Left", "Forearm", "post"],
 ["Brachioradialis muscle (right)", "Muscle", "Right", "Forearm", "ant"],
 ["Brachioradialis muscle (left)", "Muscle", "Left", "Forearm", "ant"],
 ["Extensor carpi radialis brevis (right)", "Muscle", "Right", "Forearm", "postlat"],
 ["Extensor carpi radialis brevis (left)", "Muscle", "Left", "Forearm", "postlat"],
 ["Extensor carpi radialis longus (right)", "Muscle", "Right", "Forearm", "postlat"],
 ["Extensor carpi radialis longus (left)", "Muscle", "Left", "Forearm", "postlat"],
-["Extensor digiti minimi (right)", "Muscle", "Right", "Forearm", "ant"],
-["Extensor digiti minimi (left)", "Muscle", "Left", "Forearm", "ant"],
-["Extensor digitorum (right)", "Muscle", "Right", "Forearm", "ant"],
-["Extensor digitorum (left)", "Muscle", "Left", "Forearm", "ant"],
-["Extensor indicis (right)", "Muscle", "Right", "Forearm", "ant"],
-["Extensor indicis (left)", "Muscle", "Left", "Forearm", "ant"],
+["Extensor digiti minimi (right)", "Muscle", "Right", "Forearm", "post"],
+["Extensor digiti minimi (left)", "Muscle", "Left", "Forearm", "post"],
+["Extensor digitorum (right)", "Muscle", "Right", "Forearm", "post"],
+["Extensor digitorum (left)", "Muscle", "Left", "Forearm", "post"],
+["Extensor indicis (right)", "Muscle", "Right", "Forearm", "post"],
+["Extensor indicis (left)", "Muscle", "Left", "Forearm", "post"],
 ["Extensor pollicis brevis (right)", "Muscle", "Right", "Forearm", "postlat"],
 ["Extensor pollicis brevis (left)", "Muscle", "Left", "Forearm", "postlat"],
-["Extensor pollicis longus (right)", "Muscle", "Right", "Forearm", "ant"],
-["Extensor pollicis longus (left)", "Muscle", "Left", "Forearm", "ant"],
+["Extensor pollicis longus (right)", "Muscle", "Right", "Forearm", "post"],
+["Extensor pollicis longus (left)", "Muscle", "Left", "Forearm", "post"],
 ["Flexor carpi radialis (right)", "Muscle", "Right", "Forearm", "ant"],
 ["Flexor carpi radialis (left)", "Muscle", "Left", "Forearm", "ant"],
 ["Flexor digitorum profundus (right)", "Muscle", "Right", "Forearm", "ant"],
 ["Flexor digitorum profundus (left)", "Muscle", "Left", "Forearm", "ant"],
 ["Flexor pollicis longus (right)", "Muscle", "Right", "Forearm", "ant"],
 ["Flexor pollicis longus (left)", "Muscle", "Left", "Forearm", "ant"],
-["Humeral head of extensor carpi ulnaris (right)", "Muscle", "Right", "Forearm", "ant"],
-["Humeral head of extensor carpi ulnaris (left)", "Muscle", "Left", "Forearm", "ant"],
+["Humeral head of extensor carpi ulnaris (right)", "Muscle", "Right", "Forearm", "post"],
+["Humeral head of extensor carpi ulnaris (left)", "Muscle", "Left", "Forearm", "post"],
 ["Humeral head of flexor carpi ulnaris (right)", "Muscle", "Right", "Forearm", "ant"],
 ["Humeral head of flexor carpi ulnaris (left)", "Muscle", "Left", "Forearm", "ant"],
 ["Humero-ulnar head of flexor digitorum superficialis (right)", "Muscle", "Right", "Forearm", "ant"],
@@ -999,8 +1000,8 @@ var CATALOG=[
 ["Radial head of flexor digitorum superficialis (left)", "Muscle", "Left", "Forearm", "ant"],
 ["Supinator (right)", "Muscle", "Right", "Forearm", "postlat"],
 ["Supinator (left)", "Muscle", "Left", "Forearm", "postlat"],
-["Ulnar head of extensor carpi ulnaris (right)", "Muscle", "Right", "Forearm", "ant"],
-["Ulnar head of extensor carpi ulnaris (left)", "Muscle", "Left", "Forearm", "ant"],
+["Ulnar head of extensor carpi ulnaris (right)", "Muscle", "Right", "Forearm", "post"],
+["Ulnar head of extensor carpi ulnaris (left)", "Muscle", "Left", "Forearm", "post"],
 ["Ulnar head of flexor carpi ulnaris (right)", "Muscle", "Right", "Forearm", "ant"],
 ["Ulnar head of flexor carpi ulnaris (left)", "Muscle", "Left", "Forearm", "ant"],
 ["Abductor digiti minimi of hand (right)", "Muscle", "Right", "Hand", "ant"],
@@ -1115,8 +1116,8 @@ var CATALOG=[
 ["Dorsal scaphotriquetral ligament (left)", "Ligament", "Left", "Wrist & hand", "post"],
 ["Dorsal ulnocarpal ligament (right)", "Ligament", "Right", "Wrist & hand", "post"],
 ["Dorsal ulnocarpal ligament (left)", "Ligament", "Left", "Wrist & hand", "post"],
-["Extensor retinaculum of wrist (right)", "Ligament", "Right", "Wrist & hand", "ant"],
-["Extensor retinaculum of wrist (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Extensor retinaculum of wrist (right)", "Ligament", "Right", "Wrist & hand", "post"],
+["Extensor retinaculum of wrist (left)", "Ligament", "Left", "Wrist & hand", "post"],
 ["Flexor retinaculum of wrist (right)", "Ligament", "Right", "Wrist & hand", "ant"],
 ["Flexor retinaculum of wrist (left)", "Ligament", "Left", "Wrist & hand", "ant"],
 ["Interosseous metacarpal ligaments (right)", "Ligament", "Right", "Wrist & hand", "ant"],
@@ -1466,7 +1467,7 @@ function genericClue(s){
   var where=s.side==='Midline'?'midline':s.side.toLowerCase()+' side';
   var what={Bone:'Bone',Muscle:'Muscle',Joint:'Joint structure',Ligament:'Ligament',
             Nerve:'Nerve',Artery:'Artery',Vein:'Vein'}[s.cat];
-  var txt=what+' of the '+s.region.toLowerCase()+' ('+where+'). Follow the gold trace to read its course and relations.';
+  var txt=what+' of the '+s.region.toLowerCase()+' ('+where+'). Follow the outline to read its course and relations.';
   if(s.grouped)txt+=' Grouped as one object in the source model.';
   return txt;
 }
@@ -1495,16 +1496,19 @@ function pluralOf(cat){for(var i=0;i<CATS.length;i++)if(CATS[i].cat===cat)return
 var $=function(id){return document.getElementById(id);};
 var container=$('scene');
 var scene=new THREE.Scene();
-var camera=new THREE.PerspectiveCamera(40,1,0.02,60);
+var camera=new THREE.PerspectiveCamera(40,1,0.02,25);
 camera.position.set(0.35,0.12,1.9);
-var renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+var renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,
+  powerPreference:'high-performance',stencil:false});
+/* Render at up to 2x device pixels: capping lower (or dropping the ratio
+   mid-session) is what made the model look blurry on phones. */
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFShadowMap;
 renderer.shadowMap.autoUpdate=false;
 if('outputColorSpace' in renderer)renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.06;
+renderer.toneMappingExposure=1.1;
 container.appendChild(renderer.domElement);
 try{
   var gl=renderer.getContext();
@@ -1518,21 +1522,29 @@ try{
 }catch(e){}
 
 var controls=new THREE.OrbitControls(camera,renderer.domElement);
-controls.enableDamping=true; controls.dampingFactor=0.07; controls.rotateSpeed=0.85;
+controls.enableDamping=true; controls.dampingFactor=0.07; controls.rotateSpeed=1.05;
+/* Full orbit: no azimuth limit at all, polar pole to pole, so posterior
+   structures can always be reached and circled through 360 degrees. */
+controls.minAzimuthAngle=-Infinity; controls.maxAzimuthAngle=Infinity;
+controls.minPolarAngle=0; controls.maxPolarAngle=Math.PI;
 controls.minDistance=0.1; controls.maxDistance=5;
+/* Two fingers pinch-zoom and rotate (never pan the target away, which
+   made rotation feel blocked); one finger always rotates. */
+controls.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_ROTATE};
+controls.maxTargetRadius=0.6; /* panning can never lose the model */
 controls.target.set(0,0,0);
 
-var hemi=new THREE.HemisphereLight(0xdfe8f5,0x3a2a1e,0.55); scene.add(hemi);
-var key=new THREE.DirectionalLight(0xffffff,2.65); key.position.set(2.2,3,3);
+var hemi=new THREE.HemisphereLight(0xdfe8f5,0x3a2a1e,0.5); scene.add(hemi);
+var key=new THREE.DirectionalLight(0xffffff,2.9); key.position.set(2.2,3,3);
 key.castShadow=true;
-key.shadow.mapSize.set(1024,1024);
+key.shadow.mapSize.set(2048,2048);
 key.shadow.camera.left=-1.15; key.shadow.camera.right=1.15;
 key.shadow.camera.top=1.15; key.shadow.camera.bottom=-1.15;
 key.shadow.camera.near=0.5; key.shadow.camera.far=9;
 key.shadow.bias=-0.0002; key.shadow.normalBias=0.015;
 scene.add(key);
-var fill=new THREE.DirectionalLight(0xbcd6ff,0.55); fill.position.set(-3,0.8,2.2); scene.add(fill);
-var rim=new THREE.DirectionalLight(0xffe0b3,1.7); rim.position.set(-1.6,2.2,-3); scene.add(rim);
+var fill=new THREE.DirectionalLight(0xbcd6ff,0.45); fill.position.set(-3,0.8,2.2); scene.add(fill);
+var rim=new THREE.DirectionalLight(0xffe0b3,1.9); rim.position.set(-1.6,2.2,-3); scene.add(rim);
 /* No PMREM environment: generating one blocks startup on modest phones,
    and the hemisphere/key/fill/rim rig already models the tissue. */
 
@@ -1550,13 +1562,16 @@ var CAT_COLORS={
 };
 function shade(hex,amt){var c=new THREE.Color(hex);c.offsetHSL(0,0,amt);return c;}
 
-/* bright traced outline: back-face shell pushed out along normals, drawn
-   through overlying tissue so the whole course stays readable */
+/* Transparent outline: a thin back-face shell pushed slightly out along
+   normals, drawn through overlying tissue so the whole course stays
+   readable. It is see-through and colourless (white on dark, near-black
+   on light) so it never recolours the structure — a nerve stays nerve
+   yellow, with no solid yellow highlight laid over it. */
 var outlineMat=new THREE.MeshBasicMaterial({
-  color:0xfff0b3,side:THREE.BackSide,transparent:true,opacity:0.95,depthTest:false,depthWrite:false});
+  color:0xffffff,side:THREE.BackSide,transparent:true,opacity:0.55,depthTest:false,depthWrite:false});
 outlineMat.onBeforeCompile=function(shader){
   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',
-    '#include <begin_vertex>\n transformed += normal * 0.0042;');
+    '#include <begin_vertex>\n transformed += normal * 0.0022;');
 };
 function outlineFor(mesh){
   if(!mesh.userData.outline){
@@ -1595,10 +1610,10 @@ function buildFromGLTF(gltf){
     var cc=CAT_COLORS[st.cat]||CAT_COLORS.Muscle;
     var vary=((idx*37)%11-5)*0.008;
     var material=new THREE.MeshStandardMaterial({
-      color:shade(cc.base,vary),roughness:cc.rough,metalness:0,
+      color:shade(cc.base,vary),roughness:cc.rough*0.88,metalness:0,
       envMapIntensity:cc.env,
       side:(st.cat==='Ligament'||st.cat==='Joint')?THREE.DoubleSide:THREE.FrontSide,
-      transparent:true,opacity:1});
+      transparent:false,opacity:1});
     var mesh=new THREE.Mesh(geo,material);
     mesh.castShadow=(st.cat==='Muscle'||st.cat==='Bone');
     mesh.receiveShadow=true;
@@ -1609,16 +1624,21 @@ function buildFromGLTF(gltf){
     var pa=geo.getAttribute('position'),anchor=center.clone(),best=1e18;
     var arr=pa.array;
     var stride=Math.max(1,Math.floor(pa.count/400));
+    /* centroid of sampled vertices: the pivot the highlight enlargement
+       scales around, so even a curved nerve grows in place */
+    var centroid=new THREE.Vector3(),sampled=0;
     for(var j=0;j<pa.count;j+=stride){
+      centroid.x+=arr[j*3];centroid.y+=arr[j*3+1];centroid.z+=arr[j*3+2];sampled++;
       var dx=arr[j*3]-center.x,dy=arr[j*3+1]-center.y,dz=arr[j*3+2]-center.z;
       var d2=dx*dx+dy*dy+dz*dz;
       if(d2<best){best=d2;anchor.set(arr[j*3],arr[j*3+1],arr[j*3+2]);}
     }
+    if(sampled)centroid.multiplyScalar(1/sampled);else centroid.copy(center);
     geo.boundingSphere=new THREE.Sphere(center.clone(),
       Math.sqrt(dims[0]*dims[0]+dims[1]*dims[1]+dims[2]*dims[2])/2);
     mesh.userData={sid:st.id,cat:st.cat,
       baseColor:shade(cc.base,vary),mutedColor:shade(cc.muted,vary),
-      center:center,radius:geo.boundingSphere.radius,
+      center:center,centroid:centroid,radius:geo.boundingSphere.radius,
       targetOpacity:1,outline:null};
     mesh.renderOrder=1;
     limb.add(mesh);allMeshes.push(mesh);
@@ -1639,14 +1659,13 @@ function buildFromGLTF(gltf){
 }
 
 /* highlight ring + dot */
-var ring=new THREE.Mesh(new THREE.TorusGeometry(1,0.02,10,56),
-  new THREE.MeshBasicMaterial({color:0xfbbf24,transparent:true,opacity:0.95,depthTest:false}));
+var ring=new THREE.Mesh(new THREE.TorusGeometry(1,0.013,10,56),
+  new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.8,depthTest:false}));
 ring.renderOrder=20;ring.visible=false;scene.add(ring);
 var dot=new THREE.Mesh(new THREE.SphereGeometry(0.005,16,12),
-  new THREE.MeshBasicMaterial({color:0xfbbf24,depthTest:false}));
+  new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.9,depthTest:false}));
 dot.renderOrder=21;dot.visible=false;scene.add(dot);
 
-var GOLD=new THREE.Color(0xf2a007);
 var current=null;
 
 /* Atlas layers: each system is show / fade / hide. Selecting a structure
@@ -1736,8 +1755,19 @@ function setHighlight(s){
     m.userData.targetOpacity=op;
     if(op===0){m.visible=false;m.material.opacity=0;} /* removed, not faded */
     else m.visible=true;
-    m.material.transparent=op<0.99||on; /* highlighted stays after its outline shell */
-    if(on)m.material.color.copy(GOLD);
+    /* The asked structure keeps its own tissue colour at full opacity and
+       enlarged a little (7% for thin nerves/vessels/ligaments, 5% for
+       bone/muscle/joint) around its centroid; only the transparent
+       outline shell marks it. Everything else returns to true size. */
+    var grow=on?((m.userData.cat==='Nerve'||m.userData.cat==='Artery'||
+      m.userData.cat==='Vein'||m.userData.cat==='Ligament')?1.07:1.05):1;
+    m.scale.setScalar(grow);
+    m.position.copy(m.userData.centroid).multiplyScalar(1-grow);
+    /* Highlighted stays in the transparent pass at opacity 1 so it draws
+       after its outline shell (renderOrder 6 vs 5) and covers the shell's
+       interior with its exact own colour, leaving only the halo rim. */
+    m.material.transparent=op<0.99||on;
+    if(on)m.material.color.copy(m.userData.baseColor);
     else if(s&&layerState[m.userData.cat]==='fade'&&!isolateSelected)
       m.material.color.copy(m.userData.mutedColor);
     else{
@@ -1748,8 +1778,8 @@ function setHighlight(s){
       }
     }
     if(light&&!on)m.material.color.multiplyScalar(m.userData.cat==='Bone'?0.58:0.8);
-    m.material.emissive.setHex(on?0x9a6200:0x000000);
-    m.material.emissiveIntensity=on?0.75:0;
+    m.material.emissive.setHex(0x000000);
+    m.material.emissiveIntensity=0;
     m.renderOrder=on?6:(op<0.99?4:1);
     m.castShadow=(m.userData.cat==='Muscle'||m.userData.cat==='Bone')&&op>0.5;
     if(on)outlineFor(m).visible=true;
@@ -1821,7 +1851,7 @@ function flyTo(targetPos,targetLook,dur){
 function dirFor(s){
   var sign=s.side==='Right'?-1:(s.side==='Left'?1:0.35);
   var v={
-    ant:[sign*0.22,0.1,1], post:[sign*0.22,0.1,-1],
+    ant:[sign*0.22,0.1,1], post:[sign*0.14,0.06,-1],
     lat:[sign||1,0.08,0.32], antlat:[sign*0.62,0.1,0.85],
     postlat:[sign*0.62,0.1,-0.85]
   }[s.view]||[sign*0.22,0.1,1];
@@ -1849,6 +1879,7 @@ function flyOverview(){
   flyTo(center.clone().add(dir.multiplyScalar(fitDistance([0.67,0.88,0.26],dir))),center,1.1);
 }
 renderer.domElement.addEventListener('pointerdown',function(){flight=null;});
+renderer.domElement.addEventListener('wheel',function(){flight=null;},{passive:true});
 
 /* ============================== SOUND ============================== */
 var soundOn=true,audioCtx=null;
@@ -2169,7 +2200,7 @@ $('answerRow').addEventListener('submit',function(e){
     var inp=$('answer');inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake');
     feedback('bad',res.close
       ?'<b>Very close</b> \u2014 check the spelling and try again.'
-      :'<b>Not quite.</b> Follow the gold trace and try again'+(attempts>=2?' \u2014 or take a hint.':'.'));
+      :'<b>Not quite.</b> Follow the outline and try again'+(attempts>=2?' \u2014 or take a hint.':'.'));
     inp.select();
   }
 });
@@ -2408,7 +2439,7 @@ function renderStudyInfo(s){
       rows.push([row.slice(0,i).trim(),row.slice(i+1).trim()]);
     });
   }else{
-    rows.push(['Identification','Traced in gold in the '+s.region.toLowerCase()+
+    rows.push(['Identification','Outlined and slightly enlarged in the '+s.region.toLowerCase()+
       '; use Layers to bring covering systems back and read its relations.']);
   }
   if(s.grouped)rows.push(['Model note','Grouped source object \u2014 shown and quizzed as one structure.']);
@@ -2492,11 +2523,13 @@ function applyTheme(dark){
   document.body.setAttribute('data-theme',dark?'dark':'light');
   $('themeBtn').setAttribute('aria-pressed',dark);
   renderer.setClearColor(0x000000,0);
-  renderer.toneMappingExposure=dark?1.06:1.0;
-  hemi.intensity=dark?0.55:0.85;
-  key.intensity=dark?2.65:2.4;
-  rim.intensity=dark?1.7:1.1;
-  outlineMat.color.set(dark?0xfff0b3:0x8a5a00);
+  renderer.toneMappingExposure=dark?1.1:1.02;
+  hemi.intensity=dark?0.5:0.8;
+  key.intensity=dark?2.9:2.5;
+  rim.intensity=dark?1.9:1.2;
+  outlineMat.color.set(dark?0xffffff:0x111111);
+  ring.material.color.set(dark?0xffffff:0x111111);
+  dot.material.color.set(dark?0xffffff:0x111111);
   allMeshes.forEach(function(m){
     var cc=CAT_COLORS[m.userData.cat]||CAT_COLORS.Muscle;
     m.material.envMapIntensity=cc.env*(dark?1:1.35);
@@ -2533,25 +2566,19 @@ $('answer').addEventListener('focus',function(){
 var lastT=performance.now(),elapsed=0;
 var frameCount=0,frameTime=0,qualityChecked=false;
 function adaptQuality(dt){
-  if(qualityChecked||route.page!=='model')return;
-  frameCount++;frameTime+=dt;
-  if(frameCount===4&&frameTime/frameCount>0.25){
-    /* very slow renderer (e.g. software WebGL): degrade hard, fast */
+  /* Never drop the pixel ratio: that visibly softened the model, and the
+     old check sampled the first frames (shader compilation included),
+     so ordinary phones were degraded almost every load. Instead, after
+     a warm-up, a genuinely slow device loses only its shadows. */
+  if(qualityChecked||route.page!=='model'||!modelLoaded)return;
+  frameCount++;
+  if(frameCount<=150)return; /* warm-up: compile + first flights */
+  frameTime+=Math.min(dt,0.1);
+  if(frameCount>=210){
     qualityChecked=true;
-    renderer.setPixelRatio(0.75);resize();
-    renderer.shadowMap.enabled=false;
-    scene.environment=null;
-    allMeshes.forEach(function(m){m.material.needsUpdate=true;});
-    return;
-  }
-  if(frameCount>=24){
-    qualityChecked=true;
-    if(frameTime/frameCount>0.04){
-      if(renderer.getPixelRatio()>1){renderer.setPixelRatio(1);resize();}
-      if(renderer.shadowMap.enabled){
-        renderer.shadowMap.enabled=false;
-        allMeshes.forEach(function(m){m.material.needsUpdate=true;});
-      }
+    if(frameTime/60>0.045&&renderer.shadowMap.enabled){
+      renderer.shadowMap.enabled=false;
+      allMeshes.forEach(function(m){m.material.needsUpdate=true;});
     }
   }
 }
@@ -2583,9 +2610,7 @@ function animate(){
       m.visible=target>0||m.material.opacity>0.02;
     });
     if(current){
-      var pulse=reduced?0.65:0.6+0.3*Math.sin(elapsed*4.2);
-      current.meshes.forEach(function(m){m.material.emissiveIntensity=pulse;});
-      outlineMat.opacity=reduced?0.9:0.8+0.2*Math.sin(elapsed*4.2);
+      outlineMat.opacity=reduced?0.55:0.45+0.18*Math.sin(elapsed*4.2);
       var base=ring.userData.baseScale||0.15;
       var rs=base*(reduced?1:1+0.1*Math.sin(elapsed*4.2));
       ring.scale.set(rs,rs,rs);
