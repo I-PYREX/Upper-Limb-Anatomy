@@ -11,13 +11,14 @@
 <style>
   /* Bugatti-style system: monochrome chrome, model is the hero.
      Tissue colours live on the model only; the asked structure is
-     marked by one clean outline and enlarged very slightly, keeping its own colour. */
+     pointed to by one clean arrow (plus its thin outline), enlarged
+     very slightly, keeping its own colour. */
   *{box-sizing:border-box}
   :root{
     --bg:#000000; --panel:#0d0d0d; --panel2:#141414; --panel3:#1f1f1f;
     --ink:#ffffff; --body:#cccccc; --strong:#e6e6e6; --muted:#999999; --muted-soft:#666666;
     --line:#262626; --line-strong:#3a3a3a; --focus:#c3d9f3;
-    --good:#5fa657; --warn:#d4a017; --gold:#fbbf24; --stage:#000000; --stage2:#0e0e0e;
+    --good:#5fa657; --warn:#d4a017; --gold:#fbbf24; --stage:#000000; --stage2:#0e0e0e; --arrow:#38bdf8;
     --display:"Saira Condensed","Arial Narrow",sans-serif;
     --serif:"EB Garamond",Georgia,serif;
     --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,monospace;
@@ -26,7 +27,7 @@
     --bg:#ffffff; --panel:#f2f2f2; --panel2:#ffffff; --panel3:#e9e9e9;
     --ink:#000000; --body:#333333; --strong:#1a1a1a; --muted:#666666; --muted-soft:#999999;
     --line:#dcdcdc; --line-strong:#bdbdbd; --focus:#7aa3cf;
-    --good:#4a7d43; --warn:#9a7408; --stage:#e9e9e9; --stage2:#ffffff;
+    --good:#4a7d43; --warn:#9a7408; --stage:#e9e9e9; --stage2:#ffffff; --arrow:#0b63b6;
   }
   html,body{height:100%}
   body{
@@ -148,12 +149,16 @@
     background:radial-gradient(ellipse 90% 80% at 50% 42%,var(--stage2) 0%,var(--stage) 78%)}
   #scene{position:absolute;inset:0;touch-action:none}
   #scene canvas{display:block}
-  /* atlas name label + leader line (study view; quiz only after answer) */
-  #leaderSvg{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-events:none;display:none}
-  #leaderSvg line{stroke:var(--ink);stroke-width:1}
-  #leaderSvg circle{fill:var(--ink)}
+  /* Atlas arrow + name label: the arrow always points to the asked /
+     studied structure (no name in quiz until answered); the label, when
+     shown, sits at the arrow's tail. One arrow only — no ring or glow. */
+  #markerSvg{position:absolute;inset:0;width:100%;height:100%;z-index:10;pointer-events:none;display:none}
+  #markerSvg .arrow-case{fill:none;stroke:#0a0e13;stroke-width:8.5;stroke-linecap:round}
+  #markerSvg .arrow-shaft{fill:none;stroke:var(--arrow);stroke-width:3.6;stroke-linecap:round}
+  #markerSvg .arrow-head{fill:var(--arrow);stroke:#0a0e13;stroke-width:2.4;stroke-linejoin:round}
+  #markerSvg .arrow-dot{fill:var(--arrow);stroke:#0a0e13;stroke-width:1.8}
   #structLabel{
-    position:absolute;z-index:11;display:none;pointer-events:none;max-width:52%;
+    position:absolute;z-index:11;display:none;pointer-events:none;max-width:min(230px,64%);
     background:color-mix(in srgb,var(--bg) 78%,transparent);border:1px solid var(--line-strong);
     color:var(--ink);font-family:var(--mono);font-size:10.5px;letter-spacing:1.8px;
     text-transform:uppercase;padding:7px 10px;line-height:1.45;
@@ -402,7 +407,7 @@
             <span><i class="dot" style="background:#eab543"></i>Nerve</span>
             <span><i class="dot" style="background:#c1271b"></i>Artery</span>
             <span><i class="dot" style="background:#2f6fb4"></i>Vein</span>
-            <span><i class="dot" style="background:rgba(56,189,248,.28);border:2px solid #38bdf8;box-shadow:0 0 0 1.5px #14181d"></i>Highlighted</span>
+            <span><i class="dot" style="background:rgba(56,189,248,.28);border:2px solid #38bdf8;box-shadow:0 0 0 1.5px #14181d"></i>Arrowed</span>
           </div>
           <p>3D model: <a href="https://www.z-anatomy.com/" target="_blank" rel="noopener">Z-Anatomy</a> —
             the libre 3D atlas of anatomy (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>),
@@ -435,7 +440,7 @@
   <main id="modelPage" class="page">
     <section id="stage" aria-label="3D upper limb model">
       <div id="scene"></div>
-      <svg id="leaderSvg" aria-hidden="true"><line id="leaderLine" x1="0" y1="0" x2="0" y2="0"></line><circle id="leaderDot" r="3" cx="0" cy="0"></circle></svg>
+      <svg id="markerSvg" aria-hidden="true"><path id="arrowCase" class="arrow-case" d=""></path><path id="arrowShaft" class="arrow-shaft" d=""></path><polygon id="arrowHead" class="arrow-head" points=""></polygon><circle id="arrowDot" class="arrow-dot" r="3.2" cx="-10" cy="-10"></circle></svg>
       <div id="structLabel" aria-hidden="true"></div>
       <div id="loading"><div><div class="spin"></div>Loading the model (7.7 MB) <span id="loadPct"></span></div></div>
       <div id="err"></div>
@@ -453,7 +458,7 @@
           <span class="lp-title">Atlas layers</span>
           <button id="layersClose" type="button" aria-label="Close layers panel">×</button>
         </div>
-        <p class="lp-note">Show, fade or remove each system. The highlighted structure always stays visible.</p>
+        <p class="lp-note">Show, fade or remove each system. The arrowed structure always stays visible.</p>
         <div id="layersRows"></div>
         <div class="lp-actions">
           <button id="lpIsolateBtn" type="button" aria-pressed="false">Isolate selected</button>
@@ -465,8 +470,8 @@
     <aside id="side">
       <div id="quizUI" class="card">
         <div class="card-label"><span><span id="qCatLabel">Structure</span> · <span id="qCat"></span></span><span class="drag">Drag to rotate</span></div>
-        <h2 class="q-title" id="question">Name the highlighted <span class="cat" id="qCatWord">structure</span></h2>
-        <p class="sub">Shown in its own colour with one clean outline and enlarged slightly; surrounding structures stay clear so you can read its relations — spelling slips are forgiven.</p>
+        <h2 class="q-title" id="question">Name the arrowed <span class="cat" id="qCatWord">structure</span></h2>
+        <p class="sub">The arrow points to it — shown in its own colour, enlarged slightly; surrounding structures stay clear so you can read its relations. Spelling slips are forgiven.</p>
         <form id="answerRow" autocomplete="off">
           <input id="answer" type="text" placeholder="Type the name…" aria-label="Your answer"
                  autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
@@ -1467,7 +1472,7 @@ function genericClue(s){
   var where=s.side==='Midline'?'midline':s.side.toLowerCase()+' side';
   var what={Bone:'Bone',Muscle:'Muscle',Joint:'Joint structure',Ligament:'Ligament',
             Nerve:'Nerve',Artery:'Artery',Vein:'Vein'}[s.cat];
-  var txt=what+' of the '+s.region.toLowerCase()+' ('+where+'). Follow the outline to read its course and relations.';
+  var txt=what+' of the '+s.region.toLowerCase()+' ('+where+'). Follow the arrow to read its course and relations.';
   if(s.grouped)txt+=' Grouped as one object in the source model.';
   return txt;
 }
@@ -1500,15 +1505,28 @@ var camera=new THREE.PerspectiveCamera(40,1,0.02,25);
 camera.position.set(0.42,0.14,2.16);
 var renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,
   powerPreference:'high-performance',stencil:false,precision:'highp'});
-/* Stable 2x rendering: sharp on phones without the heat, lag and
-   mid-session resolution step-down that made the 3x version look worse.
-   A total-pixel budget keeps large desktop windows manageable. */
-var softwareGL=false,pixelRatioCap=2;
+/* Sharp at rest, fast in motion. At rest the render is a stable 2x
+   (a total-pixel budget keeps large desktop windows manageable).
+   While the model is being rotated, zoomed or flown — when the big
+   muscle masses fill the screen and the tissue shader is heaviest —
+   resolution steps down to about two-thirds and the tissue shader
+   drops its fine detail (uDetail below); both restore the moment
+   movement settles, so the resting image is never blurry. Motion
+   masks the step; the old permanent 3x / step-down versions are gone. */
+var softwareGL=false,pixelRatioCap=2,fullRatio=1,fastMode=false;
+var pointerDown=false,lastMoveAt=0;
 function applyPixelRatio(){
   var w=container.clientWidth||1,h=container.clientHeight||1;
-  var ratio=softwareGL?1:Math.min(window.devicePixelRatio||1,pixelRatioCap,
-    Math.sqrt(7500000/Math.max(1,w*h)));
-  renderer.setPixelRatio(Math.max(1,ratio));
+  fullRatio=softwareGL?1:Math.max(1,Math.min(window.devicePixelRatio||1,pixelRatioCap,
+    Math.sqrt(7500000/Math.max(1,w*h))));
+  renderer.setPixelRatio(fastMode?Math.max(1,fullRatio*0.66):fullRatio);
+}
+function setFastMode(on){
+  if(fastMode===on||softwareGL)return;
+  fastMode=on;
+  TISSUE_SHARED.uDetail.value=on?0:1;
+  applyPixelRatio();
+  needsRender=true;
 }
 applyPixelRatio();
 renderer.shadowMap.enabled=true;
@@ -1548,7 +1566,18 @@ controls.target.set(0,0,0);
    flight, layer fade, highlight, theme, resize) instead of spinning
    the GPU at full rate while the model sits still. */
 var needsRender=true;
-controls.addEventListener('change',function(){needsRender=true;});
+controls.addEventListener('change',function(){
+  needsRender=true;lastMoveAt=performance.now();
+});
+controls.addEventListener('start',function(){setFastMode(true);});
+renderer.domElement.addEventListener('pointerdown',function(){
+  pointerDown=true;setFastMode(true);
+});
+window.addEventListener('pointerup',function(){pointerDown=false;});
+window.addEventListener('pointercancel',function(){pointerDown=false;});
+renderer.domElement.addEventListener('wheel',function(){
+  setFastMode(true);lastMoveAt=performance.now();
+},{passive:true});
 
 /* Studio rig like a reference atlas plate: one warm key softbox high
    left, a cool strip for edge definition, faint warm bounce from below,
@@ -1621,12 +1650,15 @@ function hash01(n){var x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(
    material colour, so highlight / faded-context / light-mode tinting
    in setHighlight keeps working exactly as before. */
 var TISSUE_KIND={Muscle:0,Bone:1,Ligament:2,Joint:3,Nerve:4,Artery:5,Vein:5};
+/* One shared detail switch for every tissue material: 1 = full fibre /
+   tendon / bump detail at rest, 0 = cheap version while moving. */
+var TISSUE_SHARED={uDetail:{value:1}};
 var TISSUE_FREQ_K={Muscle:4.2,Bone:2.2,Ligament:4.5,Joint:2.0,Nerve:3.5,Artery:2.5,Vein:2.5};
 var TISSUE_BUMP_K={Muscle:0.45,Bone:0.22,Ligament:0.45,Joint:0.2,Nerve:0.4,Artery:0.18,Vein:0.18};
 var TISSUE_FRAG_HEAD=[
  'uniform vec3 uAxis;uniform vec3 uPerp1;uniform vec3 uPerp2;uniform vec3 uCenter;',
  'uniform float uMid;uniform float uHalfLen;uniform float uFreq;uniform float uSeed;',
- 'uniform float uKind;uniform float uBump;uniform vec3 uBase;',
+ 'uniform float uKind;uniform float uBump;uniform vec3 uBase;uniform float uDetail;',
  'varying vec3 vObjPos;',
  'float gHeight;float gFibre;float gEnd;',
  'float thash(vec3 p){p=fract(p*0.3183099+vec3(0.1,0.17,0.13));p*=17.0;',
@@ -1646,8 +1678,10 @@ var TISSUE_COLOR=[
  ' float t=clamp((along-uMid)/max(uHalfLen,1e-5),-1.2,1.2);',
  ' float F=uFreq;',
  ' float n1=tnoise(vec3(pa*F,pb*F,along*F*0.055+uSeed*37.0));',
- ' float n2=tnoise(vec3(pa*F*2.9+13.1,pb*F*2.9+7.7,along*F*0.16+uSeed*61.0));',
- ' float streak=0.5+0.5*sin((pa*0.82+pb*0.57)*F*3.4+n1*7.0+uSeed*40.0);',
+ /* fast mode (uDetail 0, only while moving): one noise octave, no
+    streak, no bump — the muscle fill-rate saving that stops the lag */
+ ' float n2=uDetail>0.5?tnoise(vec3(pa*F*2.9+13.1,pb*F*2.9+7.7,along*F*0.16+uSeed*61.0)):n1;',
+ ' float streak=uDetail>0.5?0.5+0.5*sin((pa*0.82+pb*0.57)*F*3.4+n1*7.0+uSeed*40.0):0.5;',
  ' float fibre=n1*0.62+n2*0.38;',
  ' gFibre=fibre;',
  ' gEnd=smoothstep(0.62,0.98,abs(t)+(n1-0.5)*0.22);',
@@ -1667,7 +1701,7 @@ var TISSUE_COLOR=[
  '   gHeight=fibre*0.7+streak*0.3-gEnd*0.25;',
  ' }else if(uKind<1.5){', /* bone: ivory mottling, darker pores */
  '   float mottle=tnoise(vec3(pa*F,pb*F,along*F*0.5+uSeed*23.0));',
- '   float pore=tnoise(vec3(pa*F*3.0,pb*F*3.0,along*F*3.0+uSeed*11.0));',
+ '   float pore=uDetail>0.5?tnoise(vec3(pa*F*3.0,pb*F*3.0,along*F*3.0+uSeed*11.0)):0.5;',
  '   vec3 c=diffuseColor.rgb*(1.0+(-0.11+0.2*mottle)*contrast);',
  '   c=mix(c,c*vec3(0.8,0.72,0.6),smoothstep(0.78,0.97,pore)*0.35*contrast);',
  '   diffuseColor.rgb=c;gHeight=mottle*0.6+pore*0.4;',
@@ -1691,7 +1725,7 @@ var TISSUE_ROUGH=[
 ].join('\n');
 var TISSUE_NORMAL=[
  '#include <normal_fragment_maps>',
- '{',
+ 'if(uDetail>0.5){',
  ' float dHdx=dFdx(gHeight)*uBump;',
  ' float dHdy=dFdy(gHeight)*uBump;',
  ' vec3 vSigmaX=dFdx(-vViewPosition);',
@@ -1713,7 +1747,8 @@ function addTissueShader(material,cat,baseColor,axisInfo,seed){
     uFreq:{value:freq},uSeed:{value:seed},
     uKind:{value:(cat in TISSUE_KIND)?TISSUE_KIND[cat]:0},
     uBump:{value:(TISSUE_BUMP_K[cat]||0.3)/freq},
-    uBase:{value:baseColor.clone()}
+    uBase:{value:baseColor.clone()},
+    uDetail:TISSUE_SHARED.uDetail
   };
   material.onBeforeCompile=function(shader){
     for(var k in uniforms)shader.uniforms[k]=uniforms[k];
@@ -1767,8 +1802,8 @@ function principalAxis(posAttr,centroid,dims){
 }
 
 /* Clean atlas highlight: the asked structure keeps its natural system
-   colour and gets ONE thin outline only — no tint shell, no second halo,
-   no ring or marker. The outline colour is chosen to contrast with both
+   colour and gets ONE thin outline plus the arrow (below) — no tint
+   shell, no second halo, no ring or pulse. The outline colour is chosen to contrast with both
    the structure and its clear neighbours: blue against ivory bone,
    yellow nerve and red muscle/artery (white on yellow/ivory vanished);
    white/charcoal only for blue veins, where blue would vanish. Surrounding anatomy
@@ -1846,7 +1881,7 @@ function buildFromGLTF(gltf){
     var bb=geo.boundingBox;
     var center=bb.getCenter(new THREE.Vector3());
     var dims=[bb.max.x-bb.min.x,bb.max.y-bb.min.y,bb.max.z-bb.min.z];
-    /* anchor: a real surface point near the centre, for the label leader */
+    /* anchor: a real surface point near the centre, arrow fallback */
     var pa=geo.getAttribute('position'),anchor=center.clone(),best=1e18;
     var arr=pa.array;
     var stride=Math.max(1,Math.floor(pa.count/400));
@@ -1919,6 +1954,7 @@ function buildFromGLTF(gltf){
 }
 
 var current=null;
+var fadeActive=false; /* layer opacities still settling (animate) */
 
 /* Atlas layers: each system is show / fade / hide. Selecting a structure
    applies its category's default isolation (bones = skeleton only, etc.):
@@ -2026,6 +2062,7 @@ function setHighlight(s){
     var grow=on?((m.userData.cat==='Nerve'||m.userData.cat==='Artery'||
       m.userData.cat==='Vein'||m.userData.cat==='Ligament')?1.08:1.04):1;
     m.scale.setScalar(grow);
+    m.userData.grow=grow;
     m.position.copy(m.userData.centroid).multiplyScalar(1-grow);
     /* Highlighted stays in the transparent pass at opacity 1 so it draws
        after its outline shell (renderOrder 6 vs 5) and covers the shell's
@@ -2074,52 +2111,173 @@ function setHighlight(s){
     else if(m.userData.outline)m.userData.outline.visible=false;
   });
   renderer.shadowMap.needsUpdate=true;
+  fadeActive=true;
   needsRender=true;
+  updateMarker(true);
 }
 
-/* ---------- atlas name label with leader line ---------- */
-var labelsOn=true,labelVisible=false;
-var labelEl=$('structLabel'),leaderSvg=$('leaderSvg');
+/* ---------- atlas arrow + name label ----------
+   One bold arrow points at the asked / studied structure in both quiz
+   and study views — the outline alone was too easy to miss on a phone.
+   The tip lands on a real surface point of the structure, re-chosen as
+   the model rotates so it stays on the camera-facing side, and the
+   shaft comes in from a clear diagonal so it never covers the
+   structure itself. No name is attached in quiz until the answer is
+   finished; in study (or after answering) the name label sits at the
+   arrow's tail instead of the old thin leader line. */
+var labelsOn=true,labelVisible=false,labelW=0,labelH=0;
+var labelEl=$('structLabel'),markerSvg=$('markerSvg'),modelPageEl=$('modelPage');
+var arrowCase=$('arrowCase'),arrowShaft=$('arrowShaft'),
+    arrowHead=$('arrowHead'),arrowDot=$('arrowDot');
+var stageW=1,stageH=1;
+var markerTip=null,markerDirX=-1,markerDirY=-1; /* tip->tail diagonal signs */
+var _mv=new THREE.Vector3(),_mv2=new THREE.Vector3(),_camDir=new THREE.Vector3();
 function hideLabel(clear){
   labelVisible=false;
   labelEl.style.display='none';
-  leaderSvg.style.display='none';
   if(clear)labelEl.textContent='';
+  updateMarker(true);
 }
 function showLabelFor(s){
   if(!s||!labelsOn){hideLabel(false);return;}
   labelEl.textContent=s.name;
   labelVisible=true;
   labelEl.style.display='block';
-  updateLabelPosition();
+  /* Measure unconstrained: shrink-to-fit width depends on the current
+     left, so measuring at the previous label position under-reads it
+     and the box then overflows the stage edge once repositioned. */
+  labelEl.style.left='8px';labelEl.style.top='8px';
+  labelW=labelEl.offsetWidth;labelH=labelEl.offsetHeight; /* measured once, not per frame */
+  updateMarker(true);
 }
-function updateLabelPosition(){
-  if(!labelVisible||!current)return;
-  var w=container.clientWidth||1,h=container.clientHeight||1;
-  var v=(current.anchor||current.focus).clone().project(camera);
-  if(v.z>1||v.z<-1){labelEl.style.visibility='hidden';leaderSvg.style.display='none';return;}
-  labelEl.style.visibility='';
-  leaderSvg.style.display='block';
-  var px=(v.x*0.5+0.5)*w,py=(-v.y*0.5+0.5)*h;
-  var lw=labelEl.offsetWidth,lh=labelEl.offsetHeight;
-  var x=px+18;
-  if(x+lw>w-8)x=px-lw-18;
-  x=Math.max(8,Math.min(x,Math.max(8,w-lw-8)));
-  var y=py-lh-18;
-  if(y<8)y=py+18;
-  y=Math.max(8,Math.min(y,Math.max(8,h-lh-8)));
-  labelEl.style.left=x+'px';labelEl.style.top=y+'px';
-  leaderSvg.setAttribute('viewBox','0 0 '+w+' '+h);
-  var line=$('leaderLine'),dotEl=$('leaderDot');
-  line.setAttribute('x1',px);line.setAttribute('y1',py);
-  line.setAttribute('x2',x>px?x:x+lw);line.setAttribute('y2',y+lh/2);
-  dotEl.setAttribute('cx',px);dotEl.setAttribute('cy',py);
+/* Surface samples (point + normal) for the arrow tip, built lazily per
+   structure on first use: a few hundred vertices is plenty to keep the
+   tip on the facing side through a full 360-degree rotation. */
+function arrowSamples(s){
+  if(s._samples)return s._samples;
+  var mesh=s.meshes&&s.meshes[0];
+  if(!mesh)return null;
+  var geo=mesh.geometry,pos=geo.getAttribute('position'),
+      nor=geo.getAttribute('normal');
+  var stride=Math.max(1,Math.floor(pos.count/240));
+  var out=[],centroid=mesh.userData.centroid;
+  for(var i=0;i<pos.count;i+=stride){
+    var pt=new THREE.Vector3().fromBufferAttribute(pos,i);
+    var n;
+    if(nor&&nor.count===pos.count)n=new THREE.Vector3().fromBufferAttribute(nor,i).normalize();
+    else n=pt.clone().sub(centroid).normalize();
+    out.push({p:pt,n:n,d:pt.distanceTo(centroid)});
+  }
+  s._samples=out;
+  return out;
+}
+function updateMarker(snap){
+  var s=current;
+  if(!s||route.page!=='model'||!modelPageEl.classList.contains('active')||!s.meshes||!s.meshes.length){
+    markerSvg.style.display='none';
+    if(labelVisible)labelEl.style.visibility='hidden';
+    markerTip=null;
+    return;
+  }
+  var samples=arrowSamples(s);
+  if(!samples||!samples.length){markerSvg.style.display='none';return;}
+  var mesh=s.meshes[0],centroid=mesh.userData.centroid;
+  var grow=mesh.userData.grow||1;
+  var radius=Math.max(s.radius||0.1,0.02);
+  /* Pick the sample that faces the camera best, preferring points near
+     the structure's centre so the arrow lands on its body — for a thin
+     nerve, on the nerve itself, not a neighbouring vessel. */
+  var best=null,bestScore=-1e9;
+  for(var i=0;i<samples.length;i++){
+    var sm=samples[i];
+    _mv.copy(centroid).addScaledVector(_mv2.copy(sm.p).sub(centroid),grow);
+    _camDir.copy(camera.position).sub(_mv).normalize();
+    var facing=sm.n.dot(_camDir);
+    if(facing<0.12)continue; /* back-facing: tip would point through it */
+    var score=facing-0.5*(sm.d/radius);
+    if(score>bestScore){bestScore=score;best=sm;}
+  }
+  if(!best){ /* whole structure turned away: fall back to its anchor */
+    _mv.copy(s.anchor||s.focus);
+  }else{
+    _mv.copy(centroid).addScaledVector(_mv2.copy(best.p).sub(centroid),grow);
+  }
+  _mv.project(camera);
+  if(_mv.z>1||_mv.z<-1){
+    markerSvg.style.display='none';
+    if(labelVisible)labelEl.style.visibility='hidden';
+    markerTip=null;
+    return;
+  }
+  var tx=(_mv.x*0.5+0.5)*stageW,ty=(-_mv.y*0.5+0.5)*stageH;
+  if(snap||!markerTip||Math.hypot(tx-markerTip.x,ty-markerTip.y)>140){
+    markerTip={x:tx,y:ty};
+  }else{ /* glide between neighbouring surface points, never lag behind */
+    markerTip.x+=(tx-markerTip.x)*0.65;
+    markerTip.y+=(ty-markerTip.y)*0.65;
+    if(Math.abs(tx-markerTip.x)<0.6)markerTip.x=tx;
+    if(Math.abs(ty-markerTip.y)<0.6)markerTip.y=ty;
+  }
+  tx=markerTip.x;ty=markerTip.y;
+  /* Tail direction: a clear diagonal, kept stable (hysteresis) unless
+     it would run off the stage, so the arrow does not flip-flop while
+     rotating. Length scales with the stage, shorter on a phone. */
+  var len=Math.max(56,Math.min(98,Math.min(stageW,stageH)*0.24));
+  var diag=len*0.7071;
+  function tailFits(dx,dy){
+    var ex=tx+dx*diag,ey=ty+dy*diag;
+    /* The label sits beyond the tail (above it or below it), never
+       beside it: on a phone a long name beside the tail clamped back
+       over the arrowhead and hid the very point being named. */
+    var needY=labelVisible?labelH+20:14;
+    return ex>=14&&ex<=stageW-14&&
+           ey>=(dy<0?needY:14)&&ey<=stageH-(dy>0?needY:14);
+  }
+  if(!tailFits(markerDirX,markerDirY)){
+    var cands=[[tx<stageW/2?-1:1,-1],[tx<stageW/2?1:-1,-1],
+               [tx<stageW/2?-1:1,1],[tx<stageW/2?1:-1,1]];
+    for(var c=0;c<cands.length;c++){
+      if(tailFits(cands[c][0],cands[c][1])){
+        markerDirX=cands[c][0];markerDirY=cands[c][1];break;
+      }
+      if(c===cands.length-1){markerDirX=cands[0][0];markerDirY=cands[0][1];}
+    }
+  }
+  var tailX=tx+markerDirX*diag,tailY=ty+markerDirY*diag;
+  tailX=Math.max(10,Math.min(stageW-10,tailX));
+  tailY=Math.max(10,Math.min(stageH-10,tailY));
+  /* Arrowhead: tip exactly on the structure, base back along the shaft. */
+  var ux=tx-tailX,uy=ty-tailY,ul=Math.hypot(ux,uy)||1;ux/=ul;uy/=ul;
+  var headLen=21,headHalf=9.5;
+  var bx=tx-ux*(headLen-3),by=ty-uy*(headLen-3);
+  var px=-uy,py=ux;
+  var shaft='M'+tailX.toFixed(1)+' '+tailY.toFixed(1)+
+            ' L'+bx.toFixed(1)+' '+by.toFixed(1);
+  arrowCase.setAttribute('d',shaft);
+  arrowShaft.setAttribute('d',shaft);
+  arrowHead.setAttribute('points',
+    tx.toFixed(1)+','+ty.toFixed(1)+' '+
+    (bx+px*headHalf).toFixed(1)+','+(by+py*headHalf).toFixed(1)+' '+
+    (bx-px*headHalf).toFixed(1)+','+(by-py*headHalf).toFixed(1));
+  arrowDot.setAttribute('cx',tx.toFixed(1));
+  arrowDot.setAttribute('cy',ty.toFixed(1));
+  markerSvg.setAttribute('viewBox','0 0 '+stageW+' '+stageH);
+  markerSvg.style.display='block';
+  if(labelVisible){
+    labelEl.style.visibility='';
+    var x=markerDirX<0?tailX-labelW:tailX;
+    var y=markerDirY<0?tailY-labelH-10:tailY+10;
+    x=Math.max(8,Math.min(x,Math.max(8,stageW-labelW-8)));
+    y=Math.max(8,Math.min(y,Math.max(8,stageH-labelH-8)));
+    labelEl.style.left=x+'px';labelEl.style.top=y+'px';
+  }
 }
 
 /* ---------- camera flight, framed on the whole highlighted structure ---------- */
 var flight=null;
 var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function flyTo(targetPos,targetLook,dur){
+  setFastMode(true);lastMoveAt=performance.now();
   var fromDir=camera.position.clone().sub(controls.target);
   var toDir=targetPos.clone().sub(targetLook);
   var angle=fromDir.angleTo(toDir);
@@ -2839,9 +2997,14 @@ applyTheme(true);
 /* ============================== LOOP / RESIZE ============================== */
 function resize(){
   var w=container.clientWidth||1,h=container.clientHeight||1;
+  stageW=w;stageH=h;
   applyPixelRatio();
   renderer.setSize(w,h);
   camera.aspect=w/h;camera.updateProjectionMatrix();
+  if(labelVisible){
+    labelEl.style.left='8px';labelEl.style.top='8px';
+    labelW=labelEl.offsetWidth;labelH=labelEl.offsetHeight;
+  }
   needsRender=true;
 }
 window.addEventListener('resize',resize);resize();
@@ -2861,10 +3024,12 @@ $('answer').addEventListener('focus',function(){
 });
 
 var lastT=performance.now(),elapsed=0;
+var _flightDir=new THREE.Vector3(),_flightQ=new THREE.Quaternion();
 var frameCount=0,frameTime=0,qualityChecked=false;
 function adaptQuality(dt){
-  /* Resolution never steps down mid-session (that read as blur): a slow
-     device loses only its shadows, keeping the stable 2x render. */
+  /* Resting resolution never steps down (that read as blur): a slow
+     device loses only its shadows, keeping the stable 2x render.
+     Movement already renders cheaper via fast mode. */
   if(qualityChecked||route.page!=='model'||!modelLoaded)return;
   frameCount++;
   if(frameCount<=150)return; /* warm-up: compile + first flights */
@@ -2885,31 +3050,43 @@ function animate(){
   try{
     var now=performance.now();var rawDt=(now-lastT)/1000;
     var dt=Math.min(rawDt,0.05);lastT=now;elapsed+=dt;
-    if(flight){needsRender=true;
+    if(flight){needsRender=true;lastMoveAt=now;
       flight.t+=Math.min(rawDt,0.25)/flight.dur;
       var k=Math.min(flight.t,1);
       var e=k*k*k*(k*(k*6-15)+10);
       controls.target.lerpVectors(flight.fromT,flight.toT,e);
-      var dir=flight.fromDir.clone().applyQuaternion(
-        new THREE.Quaternion().slerp(flight.q,e));
+      _flightDir.copy(flight.fromDir).applyQuaternion(
+        _flightQ.identity().slerp(flight.q,e));
       var r=flight.fromR+(flight.toR-flight.fromR)*e;
-      camera.position.copy(controls.target).add(dir.multiplyScalar(r));
+      camera.position.copy(controls.target).addScaledVector(_flightDir,r);
       if(k>=1)flight=null;
     }
-    allMeshes.forEach(function(m){
-      var target=m.userData.targetOpacity,cur=m.material.opacity;
-      if(Math.abs(target-cur)>0.004){
-        m.material.opacity=cur+(target-cur)*Math.min(1,dt*7);
-        needsRender=true; /* layer fade still settling */
-      }else m.material.opacity=target;
-      m.material.transparent=m.material.opacity<0.99||m.renderOrder===6;
-      m.material.depthWrite=m.material.opacity>0.92;
-      m.visible=target>0||m.material.opacity>0.02;
-    });
+    if(fadeActive){
+      /* Only while layer opacities settle — not 683 material writes
+         on every frame of a rotation. */
+      var settling=false;
+      for(var mi=0;mi<allMeshes.length;mi++){
+        var m=allMeshes[mi];
+        var target=m.userData.targetOpacity,cur=m.material.opacity;
+        if(Math.abs(target-cur)>0.004){
+          m.material.opacity=cur+(target-cur)*Math.min(1,dt*7);
+          settling=true;needsRender=true;
+        }else m.material.opacity=target;
+        m.material.transparent=m.material.opacity<0.99||m.renderOrder===6;
+        m.material.depthWrite=m.material.opacity>0.92;
+        m.visible=target>0||m.material.opacity>0.02;
+      }
+      fadeActive=settling;
+    }
     controls.update(); /* damping movement fires 'change' -> needsRender */
+    /* Movement settled (finger up, no flight, damping done): restore
+       full 2x resolution + tissue detail and draw one sharp frame. */
+    if(fastMode&&!pointerDown&&!flight&&now-lastMoveAt>170){
+      setFastMode(false);
+    }
     if(needsRender){
       adaptQuality(Math.min(rawDt,5));
-      updateLabelPosition();
+      updateMarker(false);
       renderer.render(scene,camera);
       needsRender=false;
     }
