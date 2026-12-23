@@ -147,18 +147,20 @@
   #modelPage.active{display:flex}
   #stage{position:relative;flex:1;min-width:0;min-height:0;overflow:hidden;
     background:radial-gradient(ellipse 90% 80% at 50% 42%,var(--stage2) 0%,var(--stage) 78%)}
-  #scene{position:absolute;inset:0;touch-action:none}
+  #scene{position:absolute;inset:0;z-index:0;touch-action:none}
   #scene canvas{display:block}
   /* Atlas arrow + name label: the arrow always points to the asked /
      studied structure (no name in quiz until answered); the label, when
-     shown, sits at the arrow's tail. One arrow only — no ring or glow. */
-  #markerSvg{position:absolute;inset:0;width:100%;height:100%;z-index:10;pointer-events:none;display:none}
-  #markerSvg .arrow-case{fill:none;stroke:#0a0e13;stroke-width:8.5;stroke-linecap:round}
-  #markerSvg .arrow-shaft{fill:none;stroke:var(--arrow);stroke-width:3.6;stroke-linecap:round}
+     shown, sits at the arrow's tail. One arrow only — no ring or glow.
+     Stacking: above the WebGL canvas and stage HUD, below the layers
+     panel and the answer card (which lives outside the stage). */
+  #markerSvg{position:absolute;inset:0;width:100%;height:100%;z-index:12;pointer-events:none;display:none}
+  #markerSvg .arrow-case{fill:none;stroke:#0a0e13;stroke-width:9.5;stroke-linecap:round}
+  #markerSvg .arrow-shaft{fill:none;stroke:var(--arrow);stroke-width:4.2;stroke-linecap:round}
   #markerSvg .arrow-head{fill:var(--arrow);stroke:#0a0e13;stroke-width:2.4;stroke-linejoin:round}
   #markerSvg .arrow-dot{fill:var(--arrow);stroke:#0a0e13;stroke-width:1.8}
   #structLabel{
-    position:absolute;z-index:11;display:none;pointer-events:none;max-width:min(230px,64%);
+    position:absolute;z-index:13;display:none;pointer-events:none;max-width:min(230px,64%);
     background:color-mix(in srgb,var(--bg) 78%,transparent);border:1px solid var(--line-strong);
     color:var(--ink);font-family:var(--mono);font-size:10.5px;letter-spacing:1.8px;
     text-transform:uppercase;padding:7px 10px;line-height:1.45;
@@ -440,7 +442,7 @@
   <main id="modelPage" class="page">
     <section id="stage" aria-label="3D upper limb model">
       <div id="scene"></div>
-      <svg id="markerSvg" aria-hidden="true"><path id="arrowCase" class="arrow-case" d=""></path><path id="arrowShaft" class="arrow-shaft" d=""></path><polygon id="arrowHead" class="arrow-head" points=""></polygon><circle id="arrowDot" class="arrow-dot" r="3.2" cx="-10" cy="-10"></circle></svg>
+      <svg id="markerSvg" aria-hidden="true" preserveAspectRatio="none"><path id="arrowCase" class="arrow-case" d=""></path><path id="arrowShaft" class="arrow-shaft" d=""></path><polygon id="arrowHead" class="arrow-head" points=""></polygon><circle id="arrowDot" class="arrow-dot" r="3.6" cx="-10" cy="-10"></circle></svg>
       <div id="structLabel" aria-hidden="true"></div>
       <div id="loading"><div><div class="spin"></div>Loading the model (7.7 MB) <span id="loadPct"></span></div></div>
       <div id="err"></div>
@@ -2126,11 +2128,13 @@ function setHighlight(s){
    finished; in study (or after answering) the name label sits at the
    arrow's tail instead of the old thin leader line. */
 var labelsOn=true,labelVisible=false,labelW=0,labelH=0;
-var labelEl=$('structLabel'),markerSvg=$('markerSvg'),modelPageEl=$('modelPage');
+var labelEl=$('structLabel'),markerSvg=$('markerSvg'),modelPageEl=$('modelPage'),
+    stageEl=$('stage');
 var arrowCase=$('arrowCase'),arrowShaft=$('arrowShaft'),
     arrowHead=$('arrowHead'),arrowDot=$('arrowDot');
 var stageW=1,stageH=1;
 var markerTip=null,markerDirX=-1,markerDirY=-1; /* tip->tail diagonal signs */
+var markerDrawKey='';
 var _mv=new THREE.Vector3(),_mv2=new THREE.Vector3(),_camDir=new THREE.Vector3();
 function hideLabel(clear){
   labelVisible=false;
@@ -2152,64 +2156,116 @@ function showLabelFor(s){
 }
 /* Surface samples (point + normal) for the arrow tip, built lazily per
    structure on first use: a few hundred vertices is plenty to keep the
-   tip on the facing side through a full 360-degree rotation. */
+   tip on the facing side through a full 360-degree rotation. Any
+   failure here must never hide the arrow — updateMarker falls back to
+   the structure's anchor / bounding-box centre instead. */
+function finite3(v){return !!v&&isFinite(v.x)&&isFinite(v.y)&&isFinite(v.z);}
 function arrowSamples(s){
-  if(s._samples)return s._samples;
+  if(s._samples&&s._samples.length)return s._samples;
   var mesh=s.meshes&&s.meshes[0];
-  if(!mesh)return null;
+  if(!mesh||!mesh.geometry)return [];
   var geo=mesh.geometry,pos=geo.getAttribute('position'),
       nor=geo.getAttribute('normal');
+  if(!pos||!pos.count)return [];
   var stride=Math.max(1,Math.floor(pos.count/240));
   var out=[],centroid=mesh.userData.centroid;
   for(var i=0;i<pos.count;i+=stride){
     var pt=new THREE.Vector3().fromBufferAttribute(pos,i);
-    var n;
-    if(nor&&nor.count===pos.count)n=new THREE.Vector3().fromBufferAttribute(nor,i).normalize();
-    else n=pt.clone().sub(centroid).normalize();
-    out.push({p:pt,n:n,d:pt.distanceTo(centroid)});
+    if(!finite3(pt))continue;
+    var n=null;
+    if(nor&&nor.count===pos.count){
+      n=new THREE.Vector3().fromBufferAttribute(nor,i);
+      if(!finite3(n)||n.lengthSq()<1e-12)n=null;else n.normalize();
+    }
+    if(!n){
+      n=finite3(centroid)?pt.clone().sub(centroid):new THREE.Vector3(0,0,1);
+      if(n.lengthSq()<1e-12)n.set(0,0,1);else n.normalize();
+    }
+    out.push({p:pt,n:n,d:finite3(centroid)?pt.distanceTo(centroid):0});
   }
-  s._samples=out;
+  if(out.length)s._samples=out; /* never cache an empty failure */
   return out;
 }
+function arrowFallbackPoint(s,mesh){
+  if(finite3(s.anchor))return s.anchor;
+  if(finite3(s.focus))return s.focus;
+  if(mesh&&finite3(mesh.userData.centroid))return mesh.userData.centroid;
+  if(mesh&&finite3(mesh.userData.center))return mesh.userData.center;
+  return controls.target;
+}
+/* Fail-safe arrow (v2): whenever a structure is asked or selected on
+   the model page, an arrow is drawn — no exceptions. The old version
+   could vanish on a real phone: it hid itself when surface sampling
+   or projection returned nothing, it projected with the camera matrix
+   from the previous rendered frame (wrong after the instant jump to a
+   new question, and on-demand rendering then stopped before any frame
+   corrected it), and it trusted a cached stage size that went stale
+   when the answer panel changed the stage height without a window
+   resize. Now: fresh camera matrix every call, live stage size kept
+   current by ResizeObserver, a bounding-centre fallback point, the
+   tip clamped onto the stage, and a redraw check on every animation
+   frame (DOM writes only when the arrow actually moves), so the
+   static idle frame always shows it. Coordinates are CSS pixels
+   throughout, so devicePixelRatio never enters into it. Returns true
+   while the tip is still gliding, so the loop keeps drawing frames
+   until it settles exactly on the structure. */
 function updateMarker(snap){
   var s=current;
-  if(!s||route.page!=='model'||!modelPageEl.classList.contains('active')||!s.meshes||!s.meshes.length){
-    markerSvg.style.display='none';
+  if(!s||route.page!=='model'||!modelPageEl.classList.contains('active')){
+    if(markerSvg.style.display!=='none')markerSvg.style.display='none';
     if(labelVisible)labelEl.style.visibility='hidden';
-    markerTip=null;
-    return;
+    markerTip=null;markerDrawKey='';
+    return false;
   }
-  var samples=arrowSamples(s);
-  if(!samples||!samples.length){markerSvg.style.display='none';return;}
-  var mesh=s.meshes[0],centroid=mesh.userData.centroid;
-  var grow=mesh.userData.grow||1;
-  var radius=Math.max(s.radius||0.1,0.02);
+  var W=stageW,H=stageH;
+  if(!(W>=40&&H>=40)){ /* no trustworthy cached size: measure live */
+    W=stageEl.clientWidth;H=stageEl.clientHeight;
+    if(W>=40&&H>=40){stageW=W;stageH=H;}
+  }
+  if(!(W>=40&&H>=40))return false; /* stage not laid out yet; next frame retries */
+  var mesh=(s.meshes&&s.meshes[0])||null;
+  var centroid=(mesh&&finite3(mesh.userData.centroid))
+    ?mesh.userData.centroid:arrowFallbackPoint(s,mesh);
+  var grow=(mesh&&mesh.userData.grow)||1;
+  if(!isFinite(grow)||grow<=0)grow=1;
+  var radius=(isFinite(s.radius)&&s.radius>0)?Math.max(s.radius,0.02):0.1;
   /* Pick the sample that faces the camera best, preferring points near
      the structure's centre so the arrow lands on its body — for a thin
      nerve, on the nerve itself, not a neighbouring vessel. */
+  var samples=[];
+  try{samples=arrowSamples(s)||[];}catch(e){samples=[];}
   var best=null,bestScore=-1e9;
   for(var i=0;i<samples.length;i++){
     var sm=samples[i];
     _mv.copy(centroid).addScaledVector(_mv2.copy(sm.p).sub(centroid),grow);
-    _camDir.copy(camera.position).sub(_mv).normalize();
+    _camDir.copy(camera.position).sub(_mv);
+    if(_camDir.lengthSq()<1e-12)continue;
+    _camDir.normalize();
     var facing=sm.n.dot(_camDir);
-    if(facing<0.12)continue; /* back-facing: tip would point through it */
-    var score=facing-0.5*(sm.d/radius);
+    if(!isFinite(facing)||facing<0.12)continue; /* back-facing */
+    var score=facing-0.5*((isFinite(sm.d)?sm.d:0)/radius);
     if(score>bestScore){bestScore=score;best=sm;}
   }
-  if(!best){ /* whole structure turned away: fall back to its anchor */
-    _mv.copy(s.anchor||s.focus);
-  }else{
+  if(best){
     _mv.copy(centroid).addScaledVector(_mv2.copy(best.p).sub(centroid),grow);
+  }else{ /* no usable surface point: anchor / bounding-box centre */
+    _mv.copy(arrowFallbackPoint(s,mesh));
   }
+  if(!finite3(_mv))_mv.copy(controls.target);
+  camera.updateMatrixWorld(); /* never project with last frame's matrix */
   _mv.project(camera);
-  if(_mv.z>1||_mv.z<-1){
-    markerSvg.style.display='none';
-    if(labelVisible)labelEl.style.visibility='hidden';
-    markerTip=null;
-    return;
+  var tx,ty;
+  if(!isFinite(_mv.x)||!isFinite(_mv.y)){
+    tx=W/2;ty=H/2;
+  }else{
+    tx=(_mv.x*0.5+0.5)*W;ty=(-_mv.y*0.5+0.5)*H;
+    if(_mv.z>1){tx=W-tx;ty=H-ty;} /* behind camera: mirror to nearest edge */
   }
-  var tx=(_mv.x*0.5+0.5)*stageW,ty=(-_mv.y*0.5+0.5)*stageH;
+  /* The tip always lands on the stage, even mid-rotation with the
+     structure turned away, so the arrow can never be clipped away. */
+  tx=Math.max(20,Math.min(W-20,tx));
+  ty=Math.max(20,Math.min(H-20,ty));
+  var gliding=false;
   if(snap||!markerTip||Math.hypot(tx-markerTip.x,ty-markerTip.y)>140){
     markerTip={x:tx,y:ty};
   }else{ /* glide between neighbouring surface points, never lag behind */
@@ -2217,12 +2273,13 @@ function updateMarker(snap){
     markerTip.y+=(ty-markerTip.y)*0.65;
     if(Math.abs(tx-markerTip.x)<0.6)markerTip.x=tx;
     if(Math.abs(ty-markerTip.y)<0.6)markerTip.y=ty;
+    gliding=markerTip.x!==tx||markerTip.y!==ty;
   }
   tx=markerTip.x;ty=markerTip.y;
   /* Tail direction: a clear diagonal, kept stable (hysteresis) unless
      it would run off the stage, so the arrow does not flip-flop while
      rotating. Length scales with the stage, shorter on a phone. */
-  var len=Math.max(56,Math.min(98,Math.min(stageW,stageH)*0.24));
+  var len=Math.max(64,Math.min(106,Math.min(W,H)*0.26));
   var diag=len*0.7071;
   function tailFits(dx,dy){
     var ex=tx+dx*diag,ey=ty+dy*diag;
@@ -2230,27 +2287,46 @@ function updateMarker(snap){
        beside it: on a phone a long name beside the tail clamped back
        over the arrowhead and hid the very point being named. */
     var needY=labelVisible?labelH+20:14;
-    return ex>=14&&ex<=stageW-14&&
-           ey>=(dy<0?needY:14)&&ey<=stageH-(dy>0?needY:14);
+    return ex>=14&&ex<=W-14&&
+           ey>=(dy<0?needY:14)&&ey<=H-(dy>0?needY:14);
   }
   if(!tailFits(markerDirX,markerDirY)){
-    var cands=[[tx<stageW/2?-1:1,-1],[tx<stageW/2?1:-1,-1],
-               [tx<stageW/2?-1:1,1],[tx<stageW/2?1:-1,1]];
+    var cands=[[tx<W/2?-1:1,-1],[tx<W/2?1:-1,-1],
+               [tx<W/2?-1:1,1],[tx<W/2?1:-1,1]];
+    var picked=null,bestRoom=-1e9;
     for(var c=0;c<cands.length;c++){
-      if(tailFits(cands[c][0],cands[c][1])){
-        markerDirX=cands[c][0];markerDirY=cands[c][1];break;
-      }
-      if(c===cands.length-1){markerDirX=cands[0][0];markerDirY=cands[0][1];}
+      if(tailFits(cands[c][0],cands[c][1])){picked=cands[c];break;}
+      var ex2=tx+cands[c][0]*diag,ey2=ty+cands[c][1]*diag;
+      var room=Math.min(ex2,W-ex2,ey2,H-ey2);
+      if(room>bestRoom){bestRoom=room;picked=cands[c];}
     }
+    markerDirX=picked[0];markerDirY=picked[1];
   }
   var tailX=tx+markerDirX*diag,tailY=ty+markerDirY*diag;
-  tailX=Math.max(10,Math.min(stageW-10,tailX));
-  tailY=Math.max(10,Math.min(stageH-10,tailY));
+  tailX=Math.max(10,Math.min(W-10,tailX));
+  tailY=Math.max(10,Math.min(H-10,tailY));
+  if(Math.hypot(tx-tailX,ty-tailY)<34){
+    /* Clamping ate the shaft (tip in a corner): swing the tail to the
+       opposite diagonal so a real arrow is still drawn. */
+    tailX=Math.max(10,Math.min(W-10,tx-markerDirX*diag));
+    tailY=Math.max(10,Math.min(H-10,ty-markerDirY*diag));
+  }
   /* Arrowhead: tip exactly on the structure, base back along the shaft. */
   var ux=tx-tailX,uy=ty-tailY,ul=Math.hypot(ux,uy)||1;ux/=ul;uy/=ul;
-  var headLen=21,headHalf=9.5;
+  var headLen=24,headHalf=10.5;
   var bx=tx-ux*(headLen-3),by=ty-uy*(headLen-3);
   var px=-uy,py=ux;
+  var labelX=0,labelY=0;
+  if(labelVisible){
+    labelX=markerDirX<0?tailX-labelW:tailX;
+    labelY=markerDirY<0?tailY-labelH-10:tailY+10;
+    labelX=Math.max(8,Math.min(labelX,Math.max(8,W-labelW-8)));
+    labelY=Math.max(8,Math.min(labelY,Math.max(8,H-labelH-8)));
+  }
+  var key=[tx,ty,tailX,tailY,W,H,labelVisible?1:0,labelX,labelY]
+    .map(function(v){return Math.round(v*2)/2;}).join('|');
+  if(key===markerDrawKey&&markerSvg.style.display==='block')return gliding;
+  markerDrawKey=key;
   var shaft='M'+tailX.toFixed(1)+' '+tailY.toFixed(1)+
             ' L'+bx.toFixed(1)+' '+by.toFixed(1);
   arrowCase.setAttribute('d',shaft);
@@ -2261,16 +2337,26 @@ function updateMarker(snap){
     (bx-px*headHalf).toFixed(1)+','+(by-py*headHalf).toFixed(1));
   arrowDot.setAttribute('cx',tx.toFixed(1));
   arrowDot.setAttribute('cy',ty.toFixed(1));
-  markerSvg.setAttribute('viewBox','0 0 '+stageW+' '+stageH);
+  markerSvg.setAttribute('viewBox','0 0 '+W+' '+H);
+  markerSvg.setAttribute('preserveAspectRatio','none');
   markerSvg.style.display='block';
   if(labelVisible){
     labelEl.style.visibility='';
-    var x=markerDirX<0?tailX-labelW:tailX;
-    var y=markerDirY<0?tailY-labelH-10:tailY+10;
-    x=Math.max(8,Math.min(x,Math.max(8,stageW-labelW-8)));
-    y=Math.max(8,Math.min(y,Math.max(8,stageH-labelH-8)));
-    labelEl.style.left=x+'px';labelEl.style.top=y+'px';
+    labelEl.style.left=labelX+'px';labelEl.style.top=labelY+'px';
   }
+  return gliding;
+}
+/* Belt and braces on every transition that must show the arrow (new
+   question, study selection, model finished loading): draw now, again
+   after layout settles, and once more after any camera flight is
+   under way. The per-frame check in animate() covers the rest. */
+function scheduleMarker(){
+  var w=stageEl.clientWidth,h=stageEl.clientHeight;
+  if(w>=40&&h>=40){stageW=w;stageH=h;}
+  updateMarker(true);
+  requestAnimationFrame(function(){updateMarker(true);});
+  setTimeout(function(){updateMarker(true);},90);
+  setTimeout(function(){updateMarker(true);},340);
 }
 
 /* ---------- camera flight, framed on the whole highlighted structure ---------- */
@@ -2323,7 +2409,13 @@ function flyToStructure(s,instant){
   else{margin=1.60;minDist=0.35;}
   var pos=s.focus.clone().add(dir.multiplyScalar(
     fitDistance(s.dims,dir,margin,minDist)));
-  if(instant){flight=null;camera.position.copy(pos);controls.target.copy(s.focus);}
+  if(instant){
+    flight=null;camera.position.copy(pos);controls.target.copy(s.focus);
+    /* Orient now, not on the next rendered frame, so the arrow drawn
+       for this question projects with the new camera immediately. */
+    camera.lookAt(s.focus);camera.updateMatrixWorld();
+    needsRender=true;
+  }
   else flyTo(pos,s.focus.clone());
 }
 function flyOverview(){
@@ -2408,7 +2500,10 @@ function showPage(page){
     $(id).classList.toggle('active',id===page+'Page');
   });
   $('backBtn').classList.toggle('show',page!=='home');
-  if(page==='model')requestAnimationFrame(resize);
+  /* Size the stage synchronously (layout is available as soon as the
+     page is active) so camera framing and the arrow use real phone
+     dimensions, not the 1x1 placeholder from while it was hidden. */
+  if(page==='model'){resize();requestAnimationFrame(resize);}
 }
 function setTitle(html){$('topTitle').innerHTML=html;}
 function navigate(r,push){
@@ -2592,6 +2687,7 @@ function showQuestion(first){
   $('checkBtn').disabled=false;
   $('hintBtn').disabled=false;$('revealBtn').disabled=false;
   $('nextBtn').disabled=true;$('nextBtn').textContent=qIndex===queue.length-1?'Finish':'Next \u2192';
+  scheduleMarker(); /* arrow visible from the first frame of the question */
   if(!first&&window.innerWidth>820)$('answer').focus({preventScroll:true});
 }
 function feedback(kind,html){
@@ -2920,6 +3016,7 @@ function showStudy(s,instant){
   setHighlight(s);
   flyToStructure(s,!!instant);
   showLabelFor(s);
+  scheduleMarker(); /* arrow + label visible from the first frame */
 }
 $('studyQuizBtn').addEventListener('click',function(){
   if(studyStruct){sndClick();navigate({page:'model',mode:'quiz',cat:studyStruct.cat});}
@@ -2995,19 +3092,35 @@ $('themeBtn').addEventListener('click',function(){dark=!dark;applyTheme(dark);sn
 applyTheme(true);
 
 /* ============================== LOOP / RESIZE ============================== */
+var lastResizeW=0,lastResizeH=0;
 function resize(){
-  var w=container.clientWidth||1,h=container.clientHeight||1;
+  var w=container.clientWidth,h=container.clientHeight;
+  /* Hidden model page: keep the last good size instead of collapsing
+     to 1x1 — the arrow and camera aspect must never be sized from a
+     hidden stage. ResizeObserver / showPage call again when shown. */
+  if(!(w>=40&&h>=40))return;
   stageW=w;stageH=h;
-  applyPixelRatio();
-  renderer.setSize(w,h);
-  camera.aspect=w/h;camera.updateProjectionMatrix();
-  if(labelVisible){
-    labelEl.style.left='8px';labelEl.style.top='8px';
-    labelW=labelEl.offsetWidth;labelH=labelEl.offsetHeight;
+  if(w!==lastResizeW||h!==lastResizeH){
+    lastResizeW=w;lastResizeH=h;
+    applyPixelRatio();
+    renderer.setSize(w,h);
+    camera.aspect=w/h;camera.updateProjectionMatrix();
+    if(labelVisible){
+      labelEl.style.left='8px';labelEl.style.top='8px';
+      labelW=labelEl.offsetWidth;labelH=labelEl.offsetHeight;
+    }
   }
   needsRender=true;
+  updateMarker(true); /* arrow follows the new stage size immediately */
 }
 window.addEventListener('resize',resize);resize();
+/* The stage also changes size without any window resize — the answer
+   panel growing, feedback appearing, fonts swapping, the keyboard —
+   and on a phone that silently stranded the canvas and arrow at the
+   old size. Observe the container itself so every change resizes. */
+if(window.ResizeObserver){
+  try{new ResizeObserver(function(){resize();}).observe(container);}catch(e){}
+}
 function fitViewport(){
   var vv=window.visualViewport;
   var h=vv?vv.height:window.innerHeight;
@@ -3084,9 +3197,14 @@ function animate(){
     if(fastMode&&!pointerDown&&!flight&&now-lastMoveAt>170){
       setFastMode(false);
     }
+    /* The arrow is checked on every frame, rendered or idle: it tracks
+       rotation, zoom and camera flight, self-heals if anything hid it,
+       and keeps frames coming while its tip glides — then stays drawn
+       in the static frame once everything settles. DOM writes happen
+       only when it actually moves, so idle cost is negligible. */
+    if(updateMarker(false))needsRender=true;
     if(needsRender){
       adaptQuality(Math.min(rawDt,5));
-      updateMarker(false);
       renderer.render(scene,camera);
       needsRender=false;
     }
@@ -3129,7 +3247,10 @@ fetchModel('upper-limb-pectoral-back-anatomy-model.glb').then(function(buffer){
 }).then(function(gltf){
   buildFromGLTF(gltf);
   document.getElementById('loading').style.display='none';
+  resize();
   if(pendingAction){var fn=pendingAction;pendingAction=null;fn();}
+  needsRender=true;
+  scheduleMarker(); /* first question/study arrow, once meshes exist */
 }).catch(function(err){
   var l=document.getElementById('loading');
   l.innerHTML='<div>Could not load the 3D model ('+err.message+').<br>Check your connection and reload.</div>';
