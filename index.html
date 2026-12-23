@@ -11,7 +11,7 @@
 <style>
   /* Bugatti-style system: monochrome chrome, model is the hero.
      Tissue colours live on the model only; the asked structure is
-     outlined transparently and enlarged a little, keeping its own colour. */
+     marked by one clean outline and enlarged very slightly, keeping its own colour. */
   *{box-sizing:border-box}
   :root{
     --bg:#000000; --panel:#0d0d0d; --panel2:#141414; --panel3:#1f1f1f;
@@ -466,7 +466,7 @@
       <div id="quizUI" class="card">
         <div class="card-label"><span><span id="qCatLabel">Structure</span> · <span id="qCat"></span></span><span class="drag">Drag to rotate</span></div>
         <h2 class="q-title" id="question">Name the highlighted <span class="cat" id="qCatWord">structure</span></h2>
-        <p class="sub">Marked with a high-contrast outline and enlarged a little, in its own colour — spelling slips are forgiven.</p>
+        <p class="sub">Shown in its own colour with one clean outline; surrounding structures are faded — spelling slips are forgiven.</p>
         <form id="answerRow" autocomplete="off">
           <input id="answer" type="text" placeholder="Type the name…" aria-label="Your answer"
                  autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
@@ -1500,12 +1500,10 @@ var camera=new THREE.PerspectiveCamera(40,1,0.02,25);
 camera.position.set(0.35,0.12,1.9);
 var renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,
   powerPreference:'high-performance',stencil:false,precision:'highp'});
-/* Render at the phone's full device pixel ratio (up to 3x): thin nerves
-   and vessels are only a few pixels wide, so capping at 2x on a 3x
-   screen is exactly what made them look fuzzy. A total-pixel budget
-   keeps large desktop windows from rendering an enormous framebuffer;
-   a phone-sized canvas always gets its full ratio. */
-var softwareGL=false,pixelRatioCap=3;
+/* Stable 2x rendering: sharp on phones without the heat, lag and
+   mid-session resolution step-down that made the 3x version look worse.
+   A total-pixel budget keeps large desktop windows manageable. */
+var softwareGL=false,pixelRatioCap=2;
 function applyPixelRatio(){
   var w=container.clientWidth||1,h=container.clientHeight||1;
   var ratio=softwareGL?1:Math.min(window.devicePixelRatio||1,pixelRatioCap,
@@ -1520,7 +1518,7 @@ if('outputColorSpace' in renderer)renderer.outputColorSpace=THREE.SRGBColorSpace
 /* Neutral tone mapping keeps artery red / vein blue / nerve yellow
    saturated where ACES washed thin structures out to mud. */
 renderer.toneMapping=('NeutralToneMapping' in THREE)?THREE.NeutralToneMapping:THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.12;
+renderer.toneMappingExposure=1.0;
 container.appendChild(renderer.domElement);
 try{
   var gl=renderer.getContext();
@@ -1546,8 +1544,8 @@ controls.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_ROTATE};
 controls.maxTargetRadius=0.6; /* panning can never lose the model */
 controls.target.set(0,0,0);
 
-var hemi=new THREE.HemisphereLight(0xdfe8f5,0x3a2a1e,0.5); scene.add(hemi);
-var key=new THREE.DirectionalLight(0xffffff,2.9); key.position.set(2.2,3,3);
+var hemi=new THREE.HemisphereLight(0xdfe8f5,0x3a2a1e,0.55); scene.add(hemi);
+var key=new THREE.DirectionalLight(0xffffff,2.35); key.position.set(2.2,3,3);
 key.castShadow=true;
 key.shadow.mapSize.set(2048,2048);
 key.shadow.camera.left=-1.15; key.shadow.camera.right=1.15;
@@ -1556,7 +1554,7 @@ key.shadow.camera.near=0.5; key.shadow.camera.far=9;
 key.shadow.bias=-0.0002; key.shadow.normalBias=0.015;
 scene.add(key);
 var fill=new THREE.DirectionalLight(0xbcd6ff,0.45); fill.position.set(-3,0.8,2.2); scene.add(fill);
-var rim=new THREE.DirectionalLight(0xffe0b3,1.9); rim.position.set(-1.6,2.2,-3); scene.add(rim);
+var rim=new THREE.DirectionalLight(0xffe0b3,1.15); rim.position.set(-1.6,2.2,-3); scene.add(rim);
 /* No PMREM environment: generating one blocks startup on modest phones,
    and the hemisphere/key/fill/rim rig already models the tissue. */
 
@@ -1574,34 +1572,30 @@ var CAT_COLORS={
 };
 function shade(hex,amt){var c=new THREE.Color(hex);c.offsetHSL(0,0,amt);return c;}
 
-/* High-contrast highlight, per system. A single white outline vanished
-   against ivory bone (and a black one would vanish against the dark
-   stage), so every system gets TWO translucent back-face shells pushed
-   out along the normals: an inner band that contrasts with the tissue
-   and an outer band that contrasts with the stage, in both themes.
-   Bone/ligament (ivory): ice-blue inner, charcoal outer. Nerve
-   (yellow): charcoal inner, white outer. Artery/vein/muscle: white
-   inner, charcoal outer. Joint (pale blue): deep blue inner, white
-   outer. A faint front-face tint shell in the same accent separates
-   the whole asked bone from its identical ivory neighbours while its
-   own colour stays clearly visible — no opaque fill anywhere. */
+/* Clean atlas highlight: the asked structure keeps its natural system
+   colour and gets ONE thin outline only — no tint shell, no second halo,
+   no ring or marker. Ivory bone/ligament/joint use a clear deep-blue
+   edge; yellow nerve uses white on the dark stage and charcoal in light mode;
+   red/blue/brown structures likewise use white
+   on the dark stage and charcoal in light mode. Surrounding anatomy is
+   faded (see defaultLayers/contextOpacity), which is what makes the
+   target obvious without covering it in effects. */
 var HL_STYLE={
-  Bone:     {inner:0x1fa2ff,outer:0x10141a,tint:0x2ea8ff,tintOp:0.20,ringDark:0x38bdf8,ringLight:0x0369a1,glow:0.10},
-  Ligament: {inner:0x1fa2ff,outer:0x10141a,tint:0x2ea8ff,tintOp:0.18,ringDark:0x38bdf8,ringLight:0x0369a1,glow:0.12},
-  Joint:    {inner:0x0b4fa8,outer:0xffffff,tint:0x2563eb,tintOp:0.16,ringDark:0x38bdf8,ringLight:0x0369a1,glow:0.15},
-  Nerve:    {inner:0x10141a,outer:0xffffff,tint:0xffffff,tintOp:0.13,ringDark:0xffffff,ringLight:0x10141a,glow:0.42},
-  Artery:   {inner:0xffffff,outer:0x10141a,tint:0xffffff,tintOp:0.11,ringDark:0xffffff,ringLight:0x10141a,glow:0.38},
-  Vein:     {inner:0xffffff,outer:0x10141a,tint:0xffffff,tintOp:0.11,ringDark:0xffffff,ringLight:0x10141a,glow:0.42},
-  Muscle:   {inner:0xffffff,outer:0x10141a,tint:0xffffff,tintOp:0.09,ringDark:0xffffff,ringLight:0x10141a,glow:0.22}
+  Bone:     {dark:0x0b63b6,light:0x0b63b6,glow:0.00},
+  Ligament: {dark:0x0b63b6,light:0x0b63b6,glow:0.02},
+  Joint:    {dark:0x0b63b6,light:0x0b63b6,glow:0.02},
+  Nerve:    {dark:0xf5f5f5,light:0x161616,glow:0.06},
+  Artery:   {dark:0xf5f5f5,light:0x161616,glow:0.05},
+  Vein:     {dark:0xf5f5f5,light:0x161616,glow:0.05},
+  Muscle:   {dark:0xf5f5f5,light:0x161616,glow:0.03}
 };
-function shellMaterial(color,side,opacity,push,depthTest){
-  var m=new THREE.MeshBasicMaterial({color:color,side:side,transparent:true,
-    opacity:opacity,depthTest:depthTest,depthWrite:false});
+function shellMaterial(color,push){
+  var m=new THREE.MeshBasicMaterial({color:color,side:THREE.BackSide,
+    transparent:true,opacity:0.96,depthTest:true,depthWrite:false});
   m.onBeforeCompile=function(shader){
     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n transformed += normal * '+push.toFixed(4)+';');
   };
-  /* distinct push per material must not share a cached program */
   m.customProgramCacheKey=function(){return 'shell'+push;};
   return m;
 }
@@ -1609,24 +1603,20 @@ var outlineMats={};
 Object.keys(HL_STYLE).forEach(function(cat){
   var st=HL_STYLE[cat];
   var thin=(cat==='Nerve'||cat==='Artery'||cat==='Vein'||cat==='Ligament');
+  var push=thin?0.0013:0.0019;
   outlineMats[cat]={
-    inner:shellMaterial(st.inner,THREE.BackSide,0.95,thin?0.0044:0.0032,false),
-    outer:shellMaterial(st.outer,THREE.BackSide,0.92,thin?0.0080:0.0060,false),
-    tint:shellMaterial(st.tint,THREE.FrontSide,st.tintOp,0.0012,true)
+    dark:shellMaterial(st.dark,push),
+    light:shellMaterial(st.light,push)
   };
 });
-function outlineFor(mesh){
+function outlineFor(mesh,light){
+  var mats=outlineMats[mesh.userData.cat]||outlineMats.Muscle;
   if(!mesh.userData.outline){
-    var mats=outlineMats[mesh.userData.cat]||outlineMats.Muscle;
-    var grp=new THREE.Group();
-    var outer=new THREE.Mesh(mesh.geometry,mats.outer);
-    outer.renderOrder=4;outer.frustumCulled=false;grp.add(outer);
-    var inner=new THREE.Mesh(mesh.geometry,mats.inner);
-    inner.renderOrder=5;inner.frustumCulled=false;grp.add(inner);
-    var tint=new THREE.Mesh(mesh.geometry,mats.tint);
-    tint.renderOrder=7;tint.frustumCulled=false;grp.add(tint);
-    grp.visible=false;
-    mesh.add(grp);mesh.userData.outline=grp;
+    var shell=new THREE.Mesh(mesh.geometry,light?mats.light:mats.dark);
+    shell.renderOrder=5;shell.frustumCulled=false;shell.visible=false;
+    mesh.add(shell);mesh.userData.outline=shell;
+  }else{
+    mesh.userData.outline.material=light?mats.light:mats.dark;
   }
   return mesh.userData.outline;
 }
@@ -1659,7 +1649,7 @@ function buildFromGLTF(gltf){
     var cc=CAT_COLORS[st.cat]||CAT_COLORS.Muscle;
     var vary=((idx*37)%11-5)*0.008;
     var material=new THREE.MeshStandardMaterial({
-      color:shade(cc.base,vary),roughness:cc.rough*0.88,metalness:0,
+      color:shade(cc.base,vary),roughness:Math.min(0.78,cc.rough+0.1),metalness:0,
       envMapIntensity:cc.env,
       side:(st.cat==='Ligament'||st.cat==='Joint')?THREE.DoubleSide:THREE.FrontSide,
       transparent:false,opacity:1});
@@ -1707,14 +1697,6 @@ function buildFromGLTF(gltf){
   modelLoaded=true;
 }
 
-/* highlight ring + dot */
-var ring=new THREE.Mesh(new THREE.TorusGeometry(1,0.022,12,64),
-  new THREE.MeshBasicMaterial({color:0x38bdf8,transparent:true,opacity:0.95,depthTest:false}));
-ring.renderOrder=20;ring.visible=false;scene.add(ring);
-var dot=new THREE.Mesh(new THREE.SphereGeometry(0.007,16,12),
-  new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.9,depthTest:false}));
-dot.renderOrder=21;dot.visible=false;scene.add(dot);
-
 var current=null;
 
 /* Atlas layers: each system is show / fade / hide. Selecting a structure
@@ -1735,13 +1717,13 @@ function layerSet(bone,muscle,joint,lig,nerve,art,vein){
 }
 function defaultLayers(cat){
   switch(cat){
-    case 'Bone':     return layerSet('show','hide','hide','hide','hide','hide','hide'); /* skeleton */
-    case 'Muscle':   return layerSet('fade','show','hide','hide','hide','hide','hide');
-    case 'Joint':    return layerSet('show','hide','show','fade','hide','hide','hide');
-    case 'Ligament': return layerSet('show','hide','hide','show','hide','hide','hide');
-    case 'Nerve':    return layerSet('fade','hide','hide','hide','show','hide','hide');
-    case 'Artery':   return layerSet('fade','hide','hide','hide','hide','show','hide');
-    case 'Vein':     return layerSet('fade','hide','hide','hide','hide','hide','show');
+    case 'Bone':     return layerSet('fade','hide','hide','hide','hide','hide','hide'); /* ghost skeleton, asked bone full */
+    case 'Muscle':   return layerSet('fade','fade','hide','hide','hide','hide','hide');
+    case 'Joint':    return layerSet('fade','hide','fade','fade','hide','hide','hide');
+    case 'Ligament': return layerSet('fade','hide','hide','fade','hide','hide','hide');
+    case 'Nerve':    return layerSet('fade','hide','hide','hide','fade','hide','hide');
+    case 'Artery':   return layerSet('fade','hide','hide','hide','hide','fade','hide');
+    case 'Vein':     return layerSet('fade','hide','hide','hide','hide','hide','fade');
     default:         return layerSet('show','show','show','show','show','show','show');
   }
 }
@@ -1789,7 +1771,16 @@ function contextOpacity(hlCat,cat){
   if(isolateSelected)return 0;
   var st=layerState[cat]||'show';
   if(st==='hide')return 0;
-  if(st==='fade')return cat==='Bone'?0.07:(cat==='Muscle'?0.09:0.2);
+  if(st==='fade'){
+    /* Faded context must stay readable as anatomy but never compete:
+       skeleton behind nerves/vessels is only a whisper (many overlapping
+       bones accumulate), while the asked structure's own system sits a
+       little higher so relations can still be read. */
+    if(cat==='Bone')return (hlCat==='Bone'||hlCat==='Joint'||hlCat==='Ligament')?0.22:0.11;
+    if(cat==='Muscle')return 0.22;
+    if(cat==='Joint'||cat==='Ligament')return 0.18;
+    return 0.17; /* non-asked nerves / arteries / veins */
+  }
   return 1;
 }
 function setHighlight(s){
@@ -1800,25 +1791,29 @@ function setHighlight(s){
   allMeshes.forEach(function(m){
     var on=!!(s&&m.userData.sid&&hlIds[m.userData.sid]);
     var op=on?1:contextOpacity(s?s.cat:null,m.userData.cat);
-    if(light&&op>0&&op<1)op=Math.min(0.42,op+0.18);
+    if(light&&op>0&&op<1)op=Math.min(0.3,op+0.06);
     m.userData.targetOpacity=op;
     if(op===0){m.visible=false;m.material.opacity=0;} /* removed, not faded */
     else m.visible=true;
-    /* The asked structure keeps its own tissue colour at full opacity and
-       enlarged a little (7% for thin nerves/vessels/ligaments, 5% for
-       bone/muscle/joint) around its centroid; only the transparent
-       outline shell marks it. Everything else returns to true size. */
+    /* The asked structure keeps its own tissue colour at full opacity,
+       enlarged very slightly (6% thin, 4% large) around its centroid,
+       with one clean outline. Everything else returns to true size. */
     var grow=on?((m.userData.cat==='Nerve'||m.userData.cat==='Artery'||
-      m.userData.cat==='Vein'||m.userData.cat==='Ligament')?1.11:1.06):1;
+      m.userData.cat==='Vein'||m.userData.cat==='Ligament')?1.06:1.04):1;
     m.scale.setScalar(grow);
     m.position.copy(m.userData.centroid).multiplyScalar(1-grow);
     /* Highlighted stays in the transparent pass at opacity 1 so it draws
        after its outline shell (renderOrder 6 vs 5) and covers the shell's
-       interior with its exact own colour, leaving only the halo rim. */
+       interior with its exact own colour, leaving only the thin edge. */
     m.material.transparent=op<0.99||on;
     if(on)m.material.color.copy(m.userData.baseColor);
-    else if(s&&layerState[m.userData.cat]==='fade'&&!isolateSelected)
-      m.material.color.copy(m.userData.mutedColor);
+    else if(s&&layerState[m.userData.cat]==='fade'&&!isolateSelected){
+      /* desaturate + darken faded context so only the target carries
+         full system colour */
+      m.material.color.copy(m.userData.mutedColor)
+        .lerp(new THREE.Color(light?0x9aa0a6:0x6b7280),0.35)
+        .multiplyScalar(light?0.92:0.85);
+    }
     else{
       m.material.color.copy(m.userData.baseColor);
       if(s&&m.userData.cat===s.cat){
@@ -1827,37 +1822,25 @@ function setHighlight(s){
       }
     }
     if(light&&!on)m.material.color.multiplyScalar(m.userData.cat==='Bone'?0.58:0.8);
-    /* Emissive definition: the asked structure glows in its own colour
-       (bone only faintly, its ice-blue tint does the work), and every
-       nerve/vessel keeps a floor of its own colour so thin tubes never
-       fall to muddy black on their shadow side. */
+    /* Barely-there emissive lift in the structure's own colour so thin
+       tubes do not fall to muddy black on their shadow side — no glow. */
     var hl=HL_STYLE[m.userData.cat]||HL_STYLE.Muscle;
     if(on){
       m.material.emissive.copy(m.userData.baseColor);
       m.material.emissiveIntensity=hl.glow;
     }else if(m.userData.cat==='Nerve'||m.userData.cat==='Artery'||m.userData.cat==='Vein'){
       m.material.emissive.copy(m.userData.baseColor);
-      m.material.emissiveIntensity=op>0.5?0.09:0.04;
+      m.material.emissiveIntensity=op>0.5?0.035:0;
     }else{
       m.material.emissive.setHex(0x000000);
       m.material.emissiveIntensity=0;
     }
     m.renderOrder=on?6:(op<0.99?4:1);
     m.castShadow=(m.userData.cat==='Muscle'||m.userData.cat==='Bone')&&op>0.5;
-    if(on)outlineFor(m).visible=true;
+    if(on)outlineFor(m,light).visible=true;
     else if(m.userData.outline)m.userData.outline.visible=false;
   });
   renderer.shadowMap.needsUpdate=true;
-  if(s&&s.focus){
-    var hl2=HL_STYLE[s.cat]||HL_STYLE.Muscle;
-    ring.material.color.set(light?hl2.ringLight:hl2.ringDark);
-    dot.material.color.set(light?hl2.ringLight:hl2.ringDark);
-    ring.visible=dot.visible=true;
-    ring.position.copy(s.focus);dot.position.copy(s.focus);
-    var rs=Math.max(0.016,Math.min(s.radius*0.38,0.11));
-    dot.scale.setScalar(Math.max(0.5,Math.min(1.6,rs/0.06)));
-    ring.userData.baseScale=rs;ring.scale.set(rs,rs,rs);
-  }else ring.visible=dot.visible=false;
 }
 
 /* ---------- atlas name label with leader line ---------- */
@@ -1934,11 +1917,12 @@ function fitDistance(dims,dir,margin,minDist){
 }
 function flyToStructure(s,instant){
   var dir=dirFor(s);
-  /* Thin nerves/vessels are framed closer so their course fills the
-     phone screen instead of sitting small in a wide margin. */
+  /* Frame with enough surrounding anatomy to orient at a glance: the
+     target stays large, but never cropped so close that its region and
+     relations are lost. */
   var thin=(s.cat==='Nerve'||s.cat==='Artery'||s.cat==='Vein'||s.cat==='Ligament');
   var pos=s.focus.clone().add(dir.multiplyScalar(
-    fitDistance(s.dims,dir,thin?1.16:(s.cat==='Bone'?1.34:1.3),thin?0.2:0.3)));
+    fitDistance(s.dims,dir,thin?1.36:1.42,thin?0.28:0.32)));
   if(instant){flight=null;camera.position.copy(pos);controls.target.copy(s.focus);}
   else flyTo(pos,s.focus.clone());
 }
@@ -2567,7 +2551,7 @@ renderer.domElement.addEventListener('pointerup',function(e){
   var r=renderer.domElement.getBoundingClientRect();
   var p=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
   ray.setFromCamera(p,camera);
-  var pickable=allMeshes.filter(function(m){return m.userData.sid&&m.visible&&m.material.opacity>0.35;});
+  var pickable=allMeshes.filter(function(m){return m.userData.sid&&m.visible&&(m.material.opacity>0.35||(current&&m.userData.cat===current.cat&&m.material.opacity>0.05));});
   var hits=ray.intersectObjects(pickable,false);
   if(hits.length){
     var sid=hits[0].object.userData.sid;
@@ -2592,11 +2576,11 @@ function applyTheme(dark){
   document.body.setAttribute('data-theme',dark?'dark':'light');
   $('themeBtn').setAttribute('aria-pressed',dark);
   renderer.setClearColor(0x000000,0);
-  renderer.toneMappingExposure=dark?1.12:1.04;
-  hemi.intensity=dark?0.5:0.8;
-  key.intensity=dark?2.9:2.5;
-  rim.intensity=dark?1.9:1.2;
-  /* outline/ring colours are per-system (HL_STYLE) and set in
+  renderer.toneMappingExposure=dark?1.0:0.98;
+  hemi.intensity=dark?0.55:0.8;
+  key.intensity=dark?2.35:2.15;
+  rim.intensity=dark?1.15:0.85;
+  /* outline colour is per-system/theme (HL_STYLE) and set in
      setHighlight below, which applyTheme re-runs. */
   allMeshes.forEach(function(m){
     var cc=CAT_COLORS[m.userData.cat]||CAT_COLORS.Muscle;
@@ -2635,10 +2619,8 @@ $('answer').addEventListener('focus',function(){
 var lastT=performance.now(),elapsed=0;
 var frameCount=0,frameTime=0,qualityChecked=false;
 function adaptQuality(dt){
-  /* Keep full resolution if at all possible: after a warm-up a slow
-     device first loses only its shadows, and only if it is still slow
-     does the pixel ratio step down (3 -> 2.5 -> 2, never below 2 on a
-     real GPU), so thin structures stay as sharp as the phone allows. */
+  /* Resolution never steps down mid-session (that read as blur): a slow
+     device loses only its shadows, keeping the stable 2x render. */
   if(qualityChecked||route.page!=='model'||!modelLoaded)return;
   frameCount++;
   if(frameCount<=150)return; /* warm-up: compile + first flights */
@@ -2651,10 +2633,6 @@ function adaptQuality(dt){
     frameTime=0;
   }else if(frameCount>=300){
     qualityChecked=true;
-    if(frameTime/90>0.055&&pixelRatioCap>2&&!softwareGL){
-      pixelRatioCap=Math.max(2,pixelRatioCap-0.5);
-      resize();
-    }
   }
 }
 function animate(){
@@ -2684,18 +2662,6 @@ function animate(){
       m.material.depthWrite=m.material.opacity>0.92;
       m.visible=target>0||m.material.opacity>0.02;
     });
-    if(current){
-      /* gentle pulse that never drops the outline toward invisible */
-      var pulse=reduced?1:0.88+0.12*Math.sin(elapsed*4.2);
-      Object.keys(outlineMats).forEach(function(c){
-        outlineMats[c].inner.opacity=0.95*pulse;
-        outlineMats[c].outer.opacity=0.92*pulse;
-      });
-      var base=ring.userData.baseScale||0.15;
-      var rs=base*(reduced?1:1+0.1*Math.sin(elapsed*4.2));
-      ring.scale.set(rs,rs,rs);
-      ring.lookAt(camera.position);
-    }
     controls.update();
     updateLabelPosition();
     renderer.render(scene,camera);
