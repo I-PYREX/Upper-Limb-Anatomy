@@ -2745,8 +2745,53 @@ function checkAnswer(input,s){
   var forms=[s.name].concat(s.aliases||[]);
   var best=1e9,gotDigits=(got.match(/\d+/g)||[]).join(',');
   for(var i=0;i<forms.length;i++){
+    if(got===normalize(forms[i]))return{ok:true,exact:true};
+  }
+  /* Spelling tolerance must never accept a different real structure:
+     "rhomboid minor" is only 2 edits from "rhomboid major", and
+     "trapezius" is 1-2 edits from "trapezium". An exact name or alias
+     of another structure is a wrong answer, not a typo. */
+  if(typeof STRUCTURES!=='undefined'){
+    for(var o=0;o<STRUCTURES.length;o++){
+      var other=STRUCTURES[o];
+      if(other.base===s.base)continue;
+      var otherForms=[other.base].concat(other.aliases||[]);
+      for(var p=0;p<otherForms.length;p++){
+        if(got===normalize(otherForms[p]))
+          return{ok:false,exact:false,close:false};
+      }
+    }
+  }
+  /* Discriminating words must match, even inside an otherwise close
+     spelling: major/minor, external/internal, rib ordinals, etc. */
+  var rawTokens=function(t){
+    return t.toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/);
+  };
+  var gotTokens=rawTokens(input),baseTokens=rawTokens(s.base);
+  var has=function(list,w){return list.indexOf(w)>-1;};
+  var pairs=[['major','minor'],['external','internal'],
+    ['ascending','descending'],['superior','inferior'],
+    ['anterior','posterior'],['medial','lateral'],
+    ['superficial','deep'],['proximal','distal'],['long','short'],
+    ['upper','lower'],['biceps','triceps'],['palmar','dorsal'],
+    ['radial','ulnar'],['common','proper']];
+  for(var q=0;q<pairs.length;q++){
+    var a=pairs[q][0],b=pairs[q][1];
+    if((has(baseTokens,a)&&has(gotTokens,b)&&!has(gotTokens,a))||
+       (has(baseTokens,b)&&has(gotTokens,a)&&!has(gotTokens,b)))
+      return{ok:false,exact:false,close:false};
+  }
+  var ordinals=['first','second','third','fourth','fifth','sixth',
+    'seventh','eighth','ninth','tenth','eleventh','twelfth'];
+  var baseOrdinal=null,gotOrdinal=null;
+  ordinals.forEach(function(w){
+    if(has(baseTokens,w))baseOrdinal=w;
+    if(has(gotTokens,w))gotOrdinal=w;
+  });
+  if(baseOrdinal&&gotOrdinal&&baseOrdinal!==gotOrdinal)
+    return{ok:false,exact:false,close:false};
+  for(var i=0;i<forms.length;i++){
     var want=normalize(forms[i]);
-    if(got===want)return{ok:true,exact:true};
     /* numbered structures (Vertebra T6) need the number exactly right */
     var wantDigits=(want.match(/\d+/g)||[]).join(',');
     if(wantDigits&&wantDigits!==gotDigits)continue;
