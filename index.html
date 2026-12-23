@@ -1,0 +1,2644 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond&family=JetBrains+Mono&family=Saira+Condensed&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=EB+Garamond&family=JetBrains+Mono&family=Saira+Condensed&display=swap" rel="stylesheet"></noscript>
+<title>3D Anatomy Identification — Upper Limb, Pectoral Region &amp; Back</title>
+<style>
+  /* Bugatti-style system: monochrome chrome, model is the hero.
+     Tissue colours + gold highlight live on the model only. */
+  *{box-sizing:border-box}
+  :root{
+    --bg:#000000; --panel:#0d0d0d; --panel2:#141414; --panel3:#1f1f1f;
+    --ink:#ffffff; --body:#cccccc; --strong:#e6e6e6; --muted:#999999; --muted-soft:#666666;
+    --line:#262626; --line-strong:#3a3a3a; --focus:#c3d9f3;
+    --good:#5fa657; --warn:#d4a017; --gold:#fbbf24; --stage:#000000; --stage2:#151515;
+    --display:"Saira Condensed","Arial Narrow",sans-serif;
+    --serif:"EB Garamond",Georgia,serif;
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,monospace;
+  }
+  body[data-theme="light"]{
+    --bg:#ffffff; --panel:#f2f2f2; --panel2:#ffffff; --panel3:#e9e9e9;
+    --ink:#000000; --body:#333333; --strong:#1a1a1a; --muted:#666666; --muted-soft:#999999;
+    --line:#dcdcdc; --line-strong:#bdbdbd; --focus:#7aa3cf;
+    --good:#4a7d43; --warn:#9a7408; --stage:#e9e9e9; --stage2:#ffffff;
+  }
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--body);font-weight:400;
+    font-family:var(--serif);-webkit-font-smoothing:antialiased;overflow:hidden;
+  }
+  button,input{font:inherit;font-weight:400}
+  button{cursor:pointer}
+  button:focus-visible,summary:focus-visible{outline:1px solid var(--focus);outline-offset:2px}
+
+  #app{
+    display:grid;grid-template-rows:auto minmax(0,1fr);
+    height:calc(var(--app-h,100dvh) - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  }
+  /* ---- slim top bar ---- */
+  #topbar{
+    display:flex;align-items:center;gap:10px;
+    padding:calc(7px + env(safe-area-inset-top,0px)) 16px 7px;
+    background:var(--bg);border-bottom:1px solid var(--line);min-height:52px;
+  }
+  #backBtn{
+    display:none;flex:none;align-items:center;gap:6px;border:1px solid var(--line-strong);
+    background:transparent;color:var(--strong);border-radius:999px;padding:0 14px;min-height:40px;
+    font-family:var(--mono);font-size:10.5px;letter-spacing:1.8px;text-transform:uppercase;
+  }
+  #backBtn.show{display:inline-flex}
+  #topTitle{
+    font-family:var(--display);font-size:18px;letter-spacing:5px;text-transform:uppercase;
+    color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  #topTitle span{color:var(--muted)}
+  .spacer{flex:1}
+  .icon-btn{
+    width:40px;height:40px;flex:none;border-radius:50%;border:1px solid var(--line-strong);
+    background:transparent;color:var(--strong);display:grid;place-items:center;padding:0;
+  }
+  .icon-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+  .icon-btn[aria-pressed="false"]{color:var(--muted-soft)}
+  .icon-btn .off-line{display:none}
+  .icon-btn[aria-pressed="false"] .off-line{display:block}
+
+  .page{display:none;min-height:0}
+  .page.active{display:block}
+  .scroll{overflow-y:auto;height:100%;-webkit-overflow-scrolling:touch}
+  .wrap{max-width:920px;margin:0 auto;padding:26px 20px 44px}
+
+  /* ---- selection (home) page ---- */
+  .kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:2.5px;text-transform:uppercase;color:var(--muted)}
+  h1.page-title{
+    font-family:var(--display);font-weight:400;text-transform:uppercase;color:var(--ink);
+    font-size:44px;line-height:1.05;letter-spacing:3px;margin:8px 0 6px;
+  }
+  .lede{font-size:17px;line-height:1.5;color:var(--body);margin:0 0 20px;max-width:620px}
+  .search-row{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line-strong);margin-bottom:8px}
+  .search-row:focus-within{border-bottom-color:var(--ink)}
+  .search-row svg{width:17px;height:17px;flex:none;fill:none;stroke:var(--muted);stroke-width:1.5;stroke-linecap:round}
+  #search{
+    flex:1;min-width:0;background:transparent;color:var(--ink);border:0;outline:none;
+    padding:12px 2px;font-family:var(--serif);font-size:18px;min-height:48px;
+  }
+  #search::placeholder{color:var(--muted-soft)}
+  .cat-list{margin-top:14px}
+  .cat-row{
+    display:flex;align-items:center;gap:16px;width:100%;text-align:left;
+    background:transparent;border:0;border-top:1px solid var(--line);
+    padding:17px 4px;color:var(--body);min-height:64px;
+  }
+  .cat-row:last-child{border-bottom:1px solid var(--line)}
+  .cat-row .cat-name{
+    font-family:var(--display);font-size:27px;letter-spacing:2.5px;text-transform:uppercase;
+    color:var(--ink);line-height:1;flex:none;
+  }
+  .cat-row .cat-sub{font-size:15px;color:var(--muted);line-height:1.35}
+  .cat-row .cat-count{
+    margin-left:auto;flex:none;text-align:right;
+    font-family:var(--mono);font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted);
+  }
+  .cat-row .cat-count b{display:block;font-size:20px;color:var(--ink);font-weight:400;letter-spacing:1px}
+  .cat-row .arrow{flex:none;color:var(--muted);font-size:18px}
+  .cat-row.all{border:1px solid var(--ink);padding:19px 18px;margin-bottom:20px}
+  .cat-row.all .cat-name{font-size:30px}
+  .result-meta{font-family:var(--mono);font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted);margin:16px 0 4px}
+  .struct-row{
+    display:flex;align-items:baseline;gap:12px;width:100%;text-align:left;background:transparent;
+    border:0;border-top:1px solid var(--line);padding:11px 4px;color:var(--body);min-height:48px;
+  }
+  .struct-row .s-name{font-size:18px;color:var(--strong);line-height:1.3;min-width:0;overflow-wrap:break-word}
+  .struct-row .s-region{
+    margin-left:auto;flex:none;max-width:40%;font-family:var(--mono);font-size:9.5px;letter-spacing:1.6px;
+    text-transform:uppercase;color:var(--muted);text-align:right;overflow-wrap:break-word;
+  }
+  .struct-row .arrow{flex:none;color:var(--muted-soft)}
+  #noResults{display:none;color:var(--muted);font-size:16px;padding:18px 4px}
+
+  /* ---- category page ---- */
+  .cat-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 22px;margin-bottom:6px}
+  .quiz-cta{
+    border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:999px;
+    font-family:var(--mono);font-size:11.5px;letter-spacing:2.2px;text-transform:uppercase;
+    padding:0 26px;min-height:48px;margin-left:auto;
+  }
+  .credit-line{font-size:13.5px;color:var(--muted);margin:14px 2px 0;line-height:1.55}
+  .credit-line a{color:var(--body)}
+  .side-filter{display:flex;gap:6px;margin:14px 0 2px;flex-wrap:wrap}
+  .side-filter button{
+    border:1px solid var(--line-strong);background:transparent;color:var(--muted);
+    font-family:var(--mono);font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;
+    border-radius:999px;padding:0 16px;min-height:38px;
+  }
+  .side-filter button[aria-pressed="true"]{border-color:var(--ink);color:var(--ink)}
+  .group-h{
+    font-family:var(--mono);font-size:10.5px;letter-spacing:2.5px;text-transform:uppercase;
+    color:var(--muted);margin:26px 0 2px;font-weight:400;
+  }
+
+  /* ---- model page ---- */
+  #modelPage.active{display:flex}
+  #stage{position:relative;flex:1;min-width:0;min-height:0;overflow:hidden;
+    background:radial-gradient(ellipse 90% 80% at 50% 42%,var(--stage2) 0%,var(--stage) 78%)}
+  #scene{position:absolute;inset:0;touch-action:none}
+  #scene canvas{display:block}
+  /* atlas name label + leader line (study view; quiz only after answer) */
+  #leaderSvg{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-events:none;display:none}
+  #leaderSvg line{stroke:var(--gold);stroke-width:1}
+  #leaderSvg circle{fill:var(--gold)}
+  #structLabel{
+    position:absolute;z-index:11;display:none;pointer-events:none;max-width:52%;
+    background:color-mix(in srgb,var(--bg) 78%,transparent);border:1px solid var(--line-strong);
+    color:var(--ink);font-family:var(--mono);font-size:10.5px;letter-spacing:1.8px;
+    text-transform:uppercase;padding:7px 10px;line-height:1.45;
+  }
+  /* atlas layers panel */
+  #layersPanel{
+    position:absolute;z-index:14;right:14px;bottom:96px;width:min(368px,calc(100% - 24px));
+    max-height:calc(100% - 108px);overflow-y:auto;background:var(--panel2);
+    border:1px solid var(--line-strong);padding:12px 14px 13px;display:none;
+  }
+  #layersPanel.open{display:block}
+  .lp-head{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+  .lp-title{font-family:var(--display);font-size:17px;letter-spacing:3px;text-transform:uppercase;color:var(--ink)}
+  #layersClose{margin-left:auto;width:34px;height:34px;border-radius:50%;border:1px solid var(--line-strong);
+    background:transparent;color:var(--strong);font-size:15px;line-height:1;padding:0}
+  .lp-note{font-size:13.5px;color:var(--muted);margin:0 0 8px;line-height:1.4}
+  .lp-row{display:flex;align-items:center;gap:9px;padding:6px 0;border-top:1px solid var(--line)}
+  .lp-row .lp-name{flex:1;min-width:0;display:flex;align-items:center;gap:8px;
+    font-family:var(--mono);font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:var(--strong)}
+  .lp-seg{display:flex;flex:none;border:1px solid var(--line-strong);border-radius:999px;overflow:hidden}
+  .lp-seg button{border:0;background:transparent;color:var(--muted);min-height:34px;padding:0 11px;
+    font-family:var(--mono);font-size:9.5px;letter-spacing:1.2px;text-transform:uppercase}
+  .lp-seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+  .lp-actions{display:flex;gap:8px;margin-top:11px}
+  .lp-actions button{flex:1;border:1px solid var(--line-strong);background:transparent;color:var(--strong);
+    font-family:var(--mono);font-size:9.5px;letter-spacing:1.4px;text-transform:uppercase;
+    border-radius:999px;padding:8px 4px;min-height:40px}
+  .lp-actions button[aria-pressed="true"]{border-color:var(--ink);color:var(--ink)}
+  /* study info rows */
+  #studyInfo{display:none;border-top:1px solid var(--line)}
+  #studyInfo.show{display:block}
+  .info-row{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+  .info-row:last-child{border-bottom:0;padding-bottom:2px}
+  .info-k{font-family:var(--mono);font-size:9px;letter-spacing:1.1px;overflow-wrap:break-word;text-transform:uppercase;color:var(--muted);padding-top:3px}
+  .info-v{font-size:15px;line-height:1.42;color:var(--body)}
+  #loading{
+    position:absolute;inset:0;z-index:8;display:grid;place-items:center;text-align:center;padding:24px;
+    font-family:var(--mono);font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);
+  }
+  #loading .spin{width:30px;height:30px;border-radius:50%;margin:0 auto 14px;
+    border:1px solid var(--line-strong);border-top-color:var(--ink);animation:spin .9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #err{
+    display:none;position:absolute;inset:auto 12px 12px 12px;z-index:20;background:var(--panel2);color:var(--body);
+    border:1px solid var(--warn);padding:12px 14px;font-size:15px;white-space:pre-wrap;
+  }
+  #stageHud{
+    position:absolute;left:0;right:0;bottom:0;z-index:10;padding:10px 14px 12px;
+    display:flex;flex-direction:column;gap:8px;pointer-events:none;
+  }
+  #stageHud button{pointer-events:auto}
+  #stageHud .status{
+    text-shadow:0 1px 6px var(--bg);width:fit-content;max-width:100%;
+    background:color-mix(in srgb, var(--bg) 45%, transparent);
+    padding:3px 10px;border-radius:999px;
+  }
+  #stageHud .chips button,#stageHud #overviewBtn,#stageHud .hud-btn{
+    background:color-mix(in srgb, var(--bg) 55%, transparent);
+  }
+  #side{
+    width:384px;flex:none;background:var(--panel);border-left:1px solid var(--line);
+    padding:14px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:11px;
+  }
+  .status{
+    display:flex;align-items:center;gap:10px;white-space:nowrap;overflow:hidden;
+    font-family:var(--mono);font-size:10.5px;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted);
+  }
+  .status b{color:var(--ink);font-weight:400}
+  .status .sep{width:3px;height:3px;border-radius:50%;background:var(--muted-soft);flex:none}
+  #progressWrap{height:2px;background:var(--line);overflow:hidden;margin-top:-5px}
+  #progressBar{height:100%;width:0;background:var(--ink);transition:width .5s ease}
+  .layer-row{display:flex;align-items:center;gap:8px}
+  .layer-label{font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted-soft);flex:none}
+  .chips{display:flex;gap:6px;flex:1}
+  .chips button{
+    flex:1;min-width:0;border:1px solid var(--line);background:transparent;color:var(--muted);
+    font-family:var(--mono);font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;
+    border-radius:999px;padding:6px 2px;min-height:38px;white-space:nowrap;
+  }
+  .chips button[aria-pressed="true"]{border-color:var(--ink);color:var(--ink)}
+  #overviewBtn,.hud-btn{
+    flex:none;border:1px solid var(--line-strong);background:transparent;color:var(--strong);
+    font-family:var(--mono);font-size:10px;letter-spacing:1.2px;text-transform:uppercase;
+    border-radius:999px;padding:0 13px;min-height:38px;
+  }
+  .hud-btn{flex:1;max-width:230px}
+  .hud-btn[aria-pressed="true"],.hud-btn[aria-expanded="true"]{border-color:var(--ink);color:var(--ink)}
+  .card{
+    background:var(--panel2);border:1px solid var(--line);border-radius:0;
+    padding:16px;display:none;flex-direction:column;gap:11px;
+  }
+  .card.show{display:flex}
+  .card-label{
+    display:flex;align-items:baseline;gap:8px;min-height:15px;
+    font-family:var(--mono);font-size:10.5px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);
+  }
+  .card-label .drag{margin-left:auto;font-size:9.5px;letter-spacing:1.5px;color:var(--muted-soft);white-space:nowrap}
+  h2.q-title{
+    font-family:var(--display);font-size:24px;line-height:1.1;margin:0;font-weight:400;
+    letter-spacing:2.5px;text-transform:uppercase;color:var(--ink);
+  }
+  h2.q-title .cat{color:var(--ink);text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:5px;text-decoration-thickness:1px}
+  .sub{margin:-3px 0 0;color:var(--body);font-size:15.5px;line-height:1.45}
+  #answerRow{display:flex;gap:14px;align-items:stretch}
+  #answer{
+    flex:1;min-width:0;background:transparent;color:var(--ink);
+    border:0;border-bottom:1px solid var(--line-strong);border-radius:0;
+    padding:10px 2px;font-family:var(--serif);font-size:18px;outline:none;min-height:44px;
+  }
+  #answer::placeholder{color:var(--muted-soft)}
+  #answer:focus{border-bottom-color:var(--ink)}
+  #answer.shake{animation:shake .35s ease}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .pill-btn{
+    flex:none;border:1px solid var(--ink);background:transparent;color:var(--ink);
+    font-family:var(--mono);font-size:11px;letter-spacing:2px;text-transform:uppercase;
+    border-radius:999px;padding:0 20px;min-height:44px;
+  }
+  .pill-btn:disabled{border-color:var(--line);color:var(--muted-soft);cursor:default}
+  .row-btns{display:flex;gap:8px}
+  .row-btns button{
+    flex:1;border:1px solid var(--line-strong);background:transparent;color:var(--body);
+    font-family:var(--mono);font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;
+    border-radius:999px;padding:8px 4px;min-height:44px;
+  }
+  .row-btns button:disabled{border-color:var(--line);color:var(--muted-soft);cursor:default}
+  #nextBtn:not(:disabled),#studyQuizBtn{border-color:var(--ink);color:var(--ink)}
+  #feedback{display:none;border:1px solid var(--line);padding:11px 13px;font-size:15.5px;line-height:1.45;color:var(--body)}
+  #feedback.show{display:block}
+  #feedback.good{border-color:var(--good)}
+  #feedback.bad{border-color:var(--warn)}
+  #feedback.info{border-color:var(--line-strong)}
+  #feedback b{font-size:16.5px;color:var(--strong);font-weight:400}
+  #hintBox{display:none;border:1px dashed var(--line-strong);padding:11px 13px;font-size:15px;line-height:1.5;color:var(--body)}
+  #hintBox.show{display:block}
+  #hintBox .pattern{font-family:var(--mono);color:var(--ink);letter-spacing:3px;font-size:13px}
+  #summary .big{font-family:var(--display);font-size:44px;letter-spacing:3px;text-transform:uppercase;color:var(--ink);line-height:1}
+  #sumLine{margin:0;color:var(--body);font-size:16px;line-height:1.5}
+  .missed-h{font-family:var(--mono);font-size:10.5px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+  #missedList{margin:0;padding-left:18px;color:var(--body);font-size:15.5px;line-height:1.65}
+
+  .credits{color:var(--muted);padding:2px 2px 0}
+  .credits summary{
+    cursor:pointer;font-family:var(--mono);font-size:10px;letter-spacing:2px;
+    text-transform:uppercase;padding:5px 0;color:var(--muted);
+  }
+  .credits p{font-size:13.5px;line-height:1.55;margin:6px 0 0}
+  .credits a{color:var(--body)}
+  .legend{display:flex;flex-wrap:wrap;gap:5px 14px;font-family:var(--mono);font-size:9.5px;letter-spacing:1.5px;text-transform:uppercase;margin:8px 0 2px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+
+  @media (max-width:820px){
+    #topbar{min-height:46px;padding-top:calc(5px + env(safe-area-inset-top,0px));padding-bottom:5px;padding-left:12px;padding-right:12px}
+    #topTitle{font-size:14px;letter-spacing:2.5px}
+    .struct-row .s-region{display:none}
+    #searchResults .struct-row .s-region{display:block}
+    .struct-row .arrow{margin-left:auto}
+    .card-label .drag{display:none}
+    .icon-btn{width:38px;height:38px}
+    .wrap{padding:20px 16px 40px}
+    h1.page-title{font-size:34px;letter-spacing:2.5px}
+    .lede{font-size:16px}
+    .cat-row{padding:14px 2px;min-height:58px;gap:12px}
+    .cat-row .cat-name{font-size:23px;letter-spacing:2px}
+    .cat-row.all{padding:16px 14px}
+    .cat-row.all .cat-name{font-size:25px}
+    .cat-row .cat-sub{display:none}
+    .quiz-cta{margin-left:0;width:100%}
+    #modelPage.active{flex-direction:column}
+    #stage{flex:1;min-height:170px}
+    #stageHud{
+    position:absolute;left:0;right:0;bottom:0;z-index:10;padding:10px 14px 12px;
+    display:flex;flex-direction:column;gap:8px;pointer-events:none;
+  }
+  #stageHud button{pointer-events:auto}
+  #stageHud .status{
+    text-shadow:0 1px 6px var(--bg);width:fit-content;max-width:100%;
+    background:color-mix(in srgb, var(--bg) 45%, transparent);
+    padding:3px 10px;border-radius:999px;
+  }
+  #stageHud .chips button,#stageHud #overviewBtn,#stageHud .hud-btn{
+    background:color-mix(in srgb, var(--bg) 55%, transparent);
+  }
+  #side{width:auto;border-left:0;border-top:1px solid var(--line);padding:10px 14px 12px;overflow-y:auto;max-height:58dvh;gap:9px}
+    .card{padding:13px 14px;gap:9px}
+    h2.q-title{font-size:21px;letter-spacing:2px}
+    #layersPanel{left:12px;right:12px;width:auto;bottom:8px;max-height:calc(100% - 16px);padding:10px 12px 11px}
+    .lp-note{display:none}
+    .lp-head{margin-bottom:2px}
+    .lp-row{padding:4px 0}
+    .lp-seg button{padding:0 9px;min-height:32px}
+    .lp-actions{margin-top:8px}
+    .lp-actions button{min-height:38px;font-size:9px;letter-spacing:1px}
+    .row-btns button{font-size:9.5px;letter-spacing:1.1px;padding:8px 2px}
+    .info-row{grid-template-columns:96px minmax(0,1fr)}
+    body.kb #stage{min-height:104px}
+    body.kb .credits,body.kb .sub{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    #loading .spin{animation:none}
+    #progressBar{transition:none}
+    #answer.shake{animation:none}
+  }
+</style>
+</head>
+<body data-theme="dark">
+<div id="app">
+  <header id="topbar">
+    <button id="backBtn" type="button" aria-label="Back">← Back</button>
+    <div id="topTitle">Upper limb <span>anatomy</span></div>
+    <div class="spacer"></div>
+    <button class="icon-btn" id="soundBtn" aria-pressed="true" aria-label="Toggle sound" title="Sound on/off">
+      <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/><path class="off-line" d="M3 3l18 18"/></svg>
+    </button>
+    <button class="icon-btn" id="themeBtn" aria-pressed="true" aria-label="Toggle dark mode" title="Dark / light mode">
+      <svg viewBox="0 0 24 24"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/></svg>
+    </button>
+  </header>
+
+  <!-- ============ selection page ============ -->
+  <main id="homePage" class="page active">
+    <div class="scroll">
+      <div class="wrap">
+        <div class="kicker">3D identification · Upper limb, pectoral region &amp; back</div>
+        <h1 class="page-title">Select a<br>structure</h1>
+        <p class="lede">683 named structures across both upper limbs, the pectoral region, back and thoracic cage. Choose a system to study — covering structures are removed for you, so bones open as a clean skeleton and nerves and vessels are traced over a faint skeleton. Tap any structure, or quiz yourself by typing its name.</p>
+        <div class="search-row">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
+          <input id="search" type="search" placeholder="Search structures…" aria-label="Search structures"
+                 autocapitalize="off" autocorrect="off" spellcheck="false">
+        </div>
+        <div id="searchResults" style="display:none">
+          <div class="result-meta" id="resultMeta"></div>
+          <div id="resultList"></div>
+          <p id="noResults">No structures match that search.</p>
+        </div>
+        <div id="catList" class="cat-list"></div>
+        <details class="credits" style="margin-top:26px">
+          <summary>Colour key &amp; model credits</summary>
+          <div class="legend" aria-label="Colour legend">
+            <span><i class="dot" style="background:#e8dcc3"></i>Bone</span>
+            <span><i class="dot" style="background:#b3402f"></i>Muscle</span>
+            <span><i class="dot" style="background:#9db8c4"></i>Joint</span>
+            <span><i class="dot" style="background:#d9c9a3"></i>Ligament</span>
+            <span><i class="dot" style="background:#f2c14e"></i>Nerve</span>
+            <span><i class="dot" style="background:#c0392b"></i>Artery</span>
+            <span><i class="dot" style="background:#3b82c4"></i>Vein</span>
+            <span><i class="dot" style="background:#fbbf24"></i>Highlighted</span>
+          </div>
+          <p>3D model: <a href="https://www.z-anatomy.com/" target="_blank" rel="noopener">Z-Anatomy</a> —
+            the libre 3D atlas of anatomy (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>),
+            derived from BodyParts3D, © The Database Center for Life Science
+            (<a href="https://creativecommons.org/licenses/by-sa/2.1/jp/" target="_blank" rel="noopener">CC BY-SA 2.1 Japan</a>).
+            Bilateral subset (upper limb, pectoral region, back, thoracic cage) selected and decimated for WebGL; adapted model shared under CC BY-SA 4.0. The lateral and medial cords of the brachial plexus have no separate source object, so they are not separate structures here.</p>
+        </details>
+        <p class="credit-line">Model: <a href="https://github.com/Z-Anatomy/Models-of-human-anatomy" target="_blank" rel="noopener">Z-Anatomy</a> (CC BY-SA 4.0), derived from BodyParts3D, © The Database Center for Life Science.</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- ============ category page ============ -->
+  <main id="catPage" class="page">
+    <div class="scroll">
+      <div class="wrap">
+        <div class="kicker" id="catKicker"></div>
+        <div class="cat-head">
+          <h1 class="page-title" id="catTitle" style="margin-bottom:0"></h1>
+          <button class="quiz-cta" id="catQuizBtn" type="button"></button>
+        </div>
+        <p class="lede" id="catLede" style="margin-bottom:4px"></p>
+        <div id="sideFilter" class="side-filter" role="group" aria-label="Filter by side"></div>
+        <div id="catStructList"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ============ model page ============ -->
+  <main id="modelPage" class="page">
+    <section id="stage" aria-label="3D upper limb model">
+      <div id="scene"></div>
+      <svg id="leaderSvg" aria-hidden="true"><line id="leaderLine" x1="0" y1="0" x2="0" y2="0"></line><circle id="leaderDot" r="3" cx="0" cy="0"></circle></svg>
+      <div id="structLabel" aria-hidden="true"></div>
+      <div id="loading"><div><div class="spin"></div>Loading the model (7.7 MB) <span id="loadPct"></span></div></div>
+      <div id="err"></div>
+      <div id="stageHud">
+        <div class="status" id="statusRow" aria-label="Progress"></div>
+        <div id="progressWrap"><div id="progressBar"></div></div>
+        <div class="layer-row">
+          <button class="hud-btn" id="layersBtn" type="button" aria-expanded="false" aria-controls="layersPanel">Layers</button>
+          <button class="hud-btn" id="isolateBtn" type="button" aria-pressed="false">Isolate</button>
+          <button id="overviewBtn" type="button">Overview</button>
+        </div>
+      </div>
+      <aside id="layersPanel" aria-label="Atlas layers">
+        <div class="lp-head">
+          <span class="lp-title">Atlas layers</span>
+          <button id="layersClose" type="button" aria-label="Close layers panel">×</button>
+        </div>
+        <p class="lp-note">Show, fade or remove each system. The highlighted structure always stays visible.</p>
+        <div id="layersRows"></div>
+        <div class="lp-actions">
+          <button id="lpIsolateBtn" type="button" aria-pressed="false">Isolate selected</button>
+          <button id="resetViewBtn" type="button">Reset view</button>
+          <button id="resetLayersBtn" type="button">Reset layers</button>
+        </div>
+      </aside>
+    </section>
+    <aside id="side">
+      <div id="quizUI" class="card">
+        <div class="card-label"><span><span id="qCatLabel">Structure</span> · <span id="qCat"></span></span><span class="drag">Drag to rotate</span></div>
+        <h2 class="q-title" id="question">Name the highlighted <span class="cat" id="qCatWord">structure</span></h2>
+        <p class="sub">Traced in gold — spelling slips are forgiven.</p>
+        <form id="answerRow" autocomplete="off">
+          <input id="answer" type="text" placeholder="Type the name…" aria-label="Your answer"
+                 autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+          <button id="checkBtn" class="pill-btn" type="submit">Check</button>
+        </form>
+        <div class="row-btns">
+          <button id="hintBtn" type="button">Hint</button>
+          <button id="revealBtn" type="button">Reveal</button>
+          <button id="nextBtn" type="button" disabled>Next →</button>
+        </div>
+        <div id="feedback" role="status" aria-live="polite"></div>
+        <div id="hintBox"></div>
+      </div>
+
+      <div id="studyUI" class="card">
+        <div class="card-label"><span id="studyCat"></span><span class="drag">Drag · tap a structure</span></div>
+        <h2 class="q-title" id="studyName"></h2>
+        <p class="sub" id="studyClue"></p>
+        <div id="studyInfo" aria-label="Structure details"></div>
+        <div class="row-btns">
+          <button id="labelBtn" type="button" aria-pressed="true">Label on</button>
+          <button id="studyQuizBtn" type="button">Quiz category</button>
+          <button id="studyNextBtn" type="button">Next →</button>
+        </div>
+      </div>
+
+      <div id="summary" class="card">
+        <div class="card-label"><span>Round complete</span></div>
+        <div class="big" id="sumScore">0 pts</div>
+        <p id="sumLine"></p>
+        <div id="missedWrap">
+          <div class="missed-h">Worth another look</div>
+          <ul id="missedList"></ul>
+        </div>
+        <div class="row-btns">
+          <button id="againBtn" type="button">Play again</button>
+          <button id="summaryHomeBtn" type="button">All systems</button>
+        </div>
+      </div>
+
+      <details class="credits">
+        <summary>Colour key &amp; model credits</summary>
+        <div class="legend" aria-label="Colour legend">
+          <span><i class="dot" style="background:#e8dcc3"></i>Bone</span>
+          <span><i class="dot" style="background:#b3402f"></i>Muscle</span>
+          <span><i class="dot" style="background:#9db8c4"></i>Joint</span>
+          <span><i class="dot" style="background:#d9c9a3"></i>Ligament</span>
+          <span><i class="dot" style="background:#f2c14e"></i>Nerve</span>
+          <span><i class="dot" style="background:#c0392b"></i>Artery</span>
+          <span><i class="dot" style="background:#3b82c4"></i>Vein</span>
+          <span><i class="dot" style="background:#fbbf24"></i>Highlighted</span>
+        </div>
+        <p style="margin:0">3D model: <a href="https://www.z-anatomy.com/" target="_blank" rel="noopener">Z-Anatomy</a> —
+          the libre 3D atlas of anatomy (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>),
+          derived from BodyParts3D, © The Database Center for Life Science
+          (<a href="https://creativecommons.org/licenses/by-sa/2.1/jp/" target="_blank" rel="noopener">CC BY-SA 2.1 Japan</a>).
+          Bilateral subset (upper limb, pectoral region, back, thoracic cage) selected and decimated for WebGL; adapted model shared under CC BY-SA 4.0.</p>
+      </details>
+    </aside>
+  </main>
+</div>
+
+<script src="three.min.js"></script>
+<script>
+(function(){
+"use strict";
+var errBox=document.getElementById('err');
+window.addEventListener('error',function(e){
+  if(errBox){errBox.style.display='block';
+  errBox.textContent='Something went wrong loading the 3D model: '+(e.message||'unknown error');}
+});
+
+/* ============================== DATA ============================== */
+/* [id, name, category, region, view, aliases, clue, meshIds?]
+   view: ant / post / lat / antlat / postlat (camera side).
+   Real segmented meshes: Z-Anatomy (CC BY-SA 4.0), derived from BodyParts3D. */
+var ROWS=[
+/* ---- BONES ---- */
+['clavicle','Clavicle','Bone','Shoulder girdle','ant',['collar bone','collarbone'],'S-shaped bone linking the sternum to the acromion; the only bony connection of the upper limb to the trunk.'],
+['scapula','Scapula','Bone','Shoulder girdle','post',['shoulder blade'],'Flat triangular bone on the posterior thorax; its glenoid cavity forms the shoulder joint.'],
+['acromion','Acromion','Bone','Shoulder','lat',['acromion process'],'Lateral extension of the scapular spine forming the tip of the shoulder; articulates with the clavicle.'],
+['coracoid','Coracoid process','Bone','Shoulder','ant',['coracoid'],'Hook-like projection of the scapula below the clavicle; attachment for pectoralis minor and the short head of biceps.'],
+['humerus','Humerus','Bone','Arm','ant',[],'Bone of the arm; its head articulates with the glenoid, and the radial nerve spirals around its shaft.'],
+['radius','Radius','Bone','Forearm','ant',[],'Lateral forearm bone on the thumb side; rotates around the ulna in pronation and supination.'],
+['ulna','Ulna','Bone','Forearm','ant',[],'Medial forearm bone on the little-finger side; its trochlear notch grips the humerus at the elbow.'],
+['olecranon','Olecranon','Bone','Elbow','post',['olecranon process'],'Posterior projection of the ulna forming the point of the elbow; triceps inserts here.'],
+['scaphoid','Scaphoid','Bone','Wrist','antlat',[],'Boat-shaped carpal on the thumb side of the wrist, palpable in the anatomical snuffbox; prone to fracture.'],
+['lunate','Lunate','Bone','Wrist','ant',[],'Moon-shaped carpal in the centre of the proximal row; articulates with the radius at the wrist joint.'],
+['triquetrum','Triquetrum','Bone','Wrist','ant',[],'Pyramidal carpal on the ulnar side of the proximal row, just distal to the ulnar styloid region.'],
+['pisiform','Pisiform','Bone','Wrist','ant',[],'Pea-shaped sesamoid bone in the tendon of flexor carpi ulnaris, on the palmar surface of the triquetrum.'],
+['trapezium','Trapezium','Bone','Wrist','ant',[],'Distal-row carpal whose saddle surface forms the thumb carpometacarpal joint.'],
+['trapezoid','Trapezoid','Bone','Wrist','ant',[],'Small wedge-shaped carpal of the distal row, between trapezium and capitate, under the second metacarpal.'],
+['capitate','Capitate','Bone','Wrist','ant',[],'Largest carpal, in the centre of the distal row; its head fits the scaphoid and lunate.'],
+['hamate','Hamate','Bone','Wrist','ant',[],'Distal-row carpal on the ulnar side with a palmar hook (hamulus) bounding Guyon\u2019s canal.'],
+['metacarpals','Metacarpals','Bone','Hand','ant',['metacarpal','metacarpal bones'],'Five bones of the palm between the carpals and the phalanges.'],
+['phalanges','Phalanges','Bone','Hand','ant',['phalanx','finger bones'],'Bones of the fingers and thumb \u2014 three per finger, two in the thumb.'],
+['firstrib','First rib','Bone','Thorax','ant',['1st rib'],'Most curved rib, forming the floor of the thoracic outlet; the subclavian vessels cross over it.'],
+/* ---- MUSCLES: pectoral region ---- */
+['pecmajor','Pectoralis major','Muscle','Pectoral region','ant',['pec major','pectoralis'],'Large fan-shaped chest muscle inserting on the humerus; adducts and medially rotates the arm.'],
+['pecminor','Pectoralis minor','Muscle','Pectoral region','ant',['pec minor'],'Triangular muscle deep to pectoralis major, from ribs 3\u20135 to the coracoid; protracts and depresses the scapula.'],
+['subclavius','Subclavius','Muscle','Pectoral region','ant',[],'Small muscle beneath the clavicle, from the first costal cartilage to the clavicle; steadies the sternoclavicular joint.'],
+['serratusant','Serratus anterior','Muscle','Pectoral region','antlat',['serratus'],'Saw-toothed muscle from the upper ribs to the medial border of the scapula; protracts the scapula \u2014 winging when the long thoracic nerve is injured.'],
+/* ---- MUSCLES: back & shoulder girdle ---- */
+['trapezius','Trapezius','Muscle','Back & shoulder girdle','post',['traps'],'Broad diamond-shaped back muscle from occiput and spine to clavicle and scapular spine; elevates, retracts and rotates the scapula.'],
+['latissimus','Latissimus dorsi','Muscle','Back & shoulder girdle','post',['latissimus','lats'],'Widest back muscle, sweeping from the lower spine to the humerus; extends, adducts and medially rotates the arm.'],
+['rhomboidmajor','Rhomboid major','Muscle','Back & shoulder girdle','post',['rhomboid'],'From the T2\u2013T5 spines to the medial border of the scapula below the spine; retracts the scapula.'],
+['rhomboidminor','Rhomboid minor','Muscle','Back & shoulder girdle','post',[],'Small muscle above rhomboid major, from C7\u2013T1 to the medial border of the scapula at the spine.'],
+['levatorscapulae','Levator scapulae','Muscle','Back & shoulder girdle','post',[],'From the upper cervical transverse processes to the superior angle of the scapula; elevates the scapula.'],
+/* ---- MUSCLES: shoulder (incl. SITS rotator cuff) ---- */
+['deltoid','Deltoid','Muscle','Shoulder','lat',[],'Cap of the shoulder; main abductor of the arm, supplied by the axillary nerve.'],
+['supraspinatus','Supraspinatus','Muscle','Shoulder','post',[],'Rotator cuff (SITS): fills the supraspinous fossa and initiates abduction; tendon passes under the acromion.'],
+['infraspinatus','Infraspinatus','Muscle','Shoulder','post',[],'Rotator cuff (SITS): fills the infraspinous fossa; lateral rotator of the arm.'],
+['teresminor','Teres minor','Muscle','Shoulder','post',[],'Rotator cuff (SITS): along the lateral border of the scapula; lateral rotator, supplied by the axillary nerve.'],
+['subscapularis','Subscapularis','Muscle','Shoulder','ant',[],'Rotator cuff (SITS): on the costal surface of the scapula; the main medial rotator of the arm.'],
+['teresmajor','Teres major','Muscle','Shoulder','post',[],'From the inferior angle of the scapula to the humerus; extends and medially rotates the arm (\u201clat\u2019s little helper\u201d).'],
+/* ---- MUSCLES: arm ---- */
+['biceps','Biceps brachii','Muscle','Arm','ant',['biceps'],'Two-headed muscle of the anterior arm; flexes the elbow and supinates the forearm.'],
+['triceps','Triceps brachii','Muscle','Arm','post',['triceps'],'Three-headed muscle of the posterior arm; the main extensor of the elbow.'],
+['brachialis','Brachialis','Muscle','Arm','antlat',[],'Deep muscle beneath biceps; the most powerful pure flexor of the elbow.'],
+['coracobrachialis','Coracobrachialis','Muscle','Arm','ant',[],'From the coracoid to the medial humerus; the musculocutaneous nerve pierces it.'],
+/* ---- MUSCLES: forearm, anterior ---- */
+['pronatorteres','Pronator teres','Muscle','Forearm \u2014 anterior','ant',[],'Forms the medial border of the cubital fossa; pronates the forearm, median nerve passing between its two heads.'],
+['fcr','Flexor carpi radialis','Muscle','Forearm \u2014 anterior','ant',['fcr'],'Anterior forearm muscle whose tendon guides you to the radial pulse at the wrist.'],
+['palmarislongus','Palmaris longus','Muscle','Forearm \u2014 anterior','ant',[],'Slender superficial flexor, absent in some people; its tendon stands out when the wrist is flexed against resistance.'],
+['flexorcarpiulnaris','Flexor carpi ulnaris','Muscle','Forearm \u2014 anterior','ant',['fcu'],'Most medial superficial flexor; flexes and adducts the wrist, inserting on the pisiform.'],
+['flexordigsup','Flexor digitorum superficialis','Muscle','Forearm \u2014 anterior','ant',['fds','flexor digitorum superficialis muscle'],'Intermediate flexor splitting around the profundus tendons (Camper\u2019s chiasm); flexes the proximal interphalangeal joints.'],
+['flexordigprof','Flexor digitorum profundus','Muscle','Forearm \u2014 anterior','ant',['fdp'],'Deep flexor to the distal phalanges; the only flexor of the distal interphalangeal joints.'],
+['flexorpollicislongus','Flexor pollicis longus','Muscle','Forearm \u2014 anterior','ant',['fpl'],'Deep lateral flexor; the only flexor of the thumb interphalangeal joint.'],
+['pronatorquadratus','Pronator quadratus','Muscle','Forearm \u2014 anterior','ant',[],'Square deep muscle across the distal radius and ulna; pronates and binds the two bones together.'],
+/* ---- MUSCLES: forearm, posterior ---- */
+['brachioradialis','Brachioradialis','Muscle','Forearm \u2014 posterior','ant',[],'Lateral forearm muscle with a prominent tendon at the lateral wrist; flexes the elbow in mid-pronation.'],
+['extcarpiradlongus','Extensor carpi radialis longus','Muscle','Forearm \u2014 posterior','postlat',['ecrl'],'Lateral extensor from the supracondylar ridge to the second metacarpal; extends and abducts the wrist.'],
+['extcarpiradbrevis','Extensor carpi radialis brevis','Muscle','Forearm \u2014 posterior','postlat',['ecrb'],'From the lateral epicondyle to the third metacarpal; the key wrist extensor tested in tennis elbow.'],
+['extdig','Extensor digitorum','Muscle','Forearm \u2014 posterior','post',[],'Posterior forearm muscle that extends the fingers and wrist.'],
+['extdigitiminimi','Extensor digiti minimi','Muscle','Forearm \u2014 posterior','post',[],'Slender extensor to the little finger, medial to extensor digitorum.'],
+['extcarpiulnaris','Extensor carpi ulnaris','Muscle','Forearm \u2014 posterior','post',['ecu'],'Most medial extensor, grooving the ulnar head; extends and adducts the wrist.'],
+['supinator','Supinator','Muscle','Forearm \u2014 posterior','postlat',[],'Deep muscle wrapping the proximal radius; the posterior interosseous nerve passes through it.'],
+['anconeus','Anconeus','Muscle','Forearm \u2014 posterior','post',[],'Small triangular muscle at the back of the elbow, from lateral epicondyle to olecranon.'],
+['abdpollicislongus','Abductor pollicis longus','Muscle','Forearm \u2014 posterior','postlat',['apl'],'Deep extensor emerging between brachioradialis and extensor carpi radialis; forms the lateral border of the snuffbox.'],
+['extpollicisbrevis','Extensor pollicis brevis','Muscle','Forearm \u2014 posterior','postlat',['epb'],'Deep extensor to the proximal phalanx of the thumb; shares the first dorsal compartment with abductor pollicis longus.'],
+['extpollicislongus','Extensor pollicis longus','Muscle','Forearm \u2014 posterior','post',['epl'],'Hooks around Lister\u2019s tubercle to the distal phalanx of the thumb; forms the medial border of the snuffbox.'],
+['extensorindicis','Extensor indicis','Muscle','Forearm \u2014 posterior','post',[],'Deep extensor giving the index finger its own extensor, allowing independent pointing.'],
+/* ---- MUSCLES: hand ---- */
+['thenar','Thenar muscles','Muscle','Hand','ant',['thenar eminence','thenar'],'Muscle mass at the base of the thumb responsible for opposition; supplied by the median nerve.'],
+['adductorpollicis','Adductor pollicis','Muscle','Hand','ant',[],'Fan-shaped muscle deep in the palm; adducts the thumb \u2014 weak in ulnar nerve injury (Froment\u2019s sign).'],
+['dorsalinterossei','Dorsal interossei','Muscle','Hand','post',['dorsal interosseous muscles'],'Four bipennate muscles between the metacarpals; abduct the fingers (DAB).'],
+['palmarinterossei','Palmar interossei','Muscle','Hand','ant',['palmar interosseous muscles'],'Three muscles on the palmar side of the metacarpals; adduct the fingers (PAD).'],
+['lumbricals','Lumbricals','Muscle','Hand','ant',['lumbrical muscles'],'Worm-like muscles arising from the profundus tendons; flex the MCP joints and extend the IP joints.'],
+['abddigitiminimi','Abductor digiti minimi','Muscle','Hand','ant',[],'Hypothenar muscle forming the medial border of the palm; abducts the little finger.'],
+['flexdigitiminimi','Flexor digiti minimi','Muscle','Hand','ant',['flexor digiti minimi brevis'],'Hypothenar muscle flexing the little finger at the MCP joint.'],
+['opponensdigitiminimi','Opponens digiti minimi','Muscle','Hand','ant',[],'Deep hypothenar muscle rotating the fifth metacarpal to cup the palm.'],
+/* ---- JOINTS (capsule / disc / labrum meshes) ---- */
+['scjoint','Sternoclavicular joint','Joint','Shoulder girdle','ant',['sc joint'],'Saddle joint between clavicle and manubrium with an articular disc; the only joint anchoring the limb to the trunk.',['capsule_sc','disc_sc']],
+['acjoint','Acromioclavicular joint','Joint','Shoulder girdle','lat',['ac joint'],'Plane joint between acromion and clavicle; the coracoclavicular ligaments suspend the scapula from the clavicle.',['capsule_ac','disc_ac']],
+['ghjoint','Glenohumeral joint','Joint','Shoulder','antlat',['shoulder joint','glenohumeral'],'Ball-and-socket joint of humeral head and glenoid, deepened by the labrum; great mobility, poor stability.',['capsule_gh','glenoidlabrum']],
+['elbowjoint','Elbow joint','Joint','Elbow & forearm','postlat',['elbow'],'Hinge joint of humerus with ulna and radius; carrying angle normally 5\u201315\u00b0.',['capsule_elbow']],
+['proxradioulnar','Proximal radioulnar joint','Joint','Elbow & forearm','antlat',['proximal radio-ulnar joint','superior radioulnar joint'],'Pivot joint: the radial head spins inside the annular ligament against the radial notch of the ulna.',['lig_annular','lig_quadrate']],
+['distradioulnar','Distal radioulnar joint','Joint','Wrist & hand','ant',['distal radio-ulnar joint','inferior radioulnar joint','druj'],'Pivot joint at the wrist with a triangular articular disc separating it from the radiocarpal joint.',['disc_druj','lig_dorsalradioulnar','lig_palmaradioulnar']],
+['radiocarpaljoint','Radiocarpal joint','Joint','Wrist & hand','ant',['wrist joint','radiocarpal'],'Condyloid wrist joint: radius and disc against scaphoid, lunate and triquetrum.',['capsule_radiocarpal']],
+['cmcjoints','Carpometacarpal joints','Joint','Wrist & hand','ant',['cmc joints','carpometacarpal joint'],'Joints between carpals and metacarpals; the thumb\u2019s saddle joint (trapezium\u20131st metacarpal) allows opposition.',['lig_dorsalcmc','lig_palmarcmc']],
+['mcpjoints','Metacarpophalangeal joints','Joint','Wrist & hand','ant',['mcp joints','knuckle joints'],'Condyloid knuckle joints between metacarpals and proximal phalanges.',['capsule_mcp']],
+['ipjoints','Interphalangeal joints','Joint','Wrist & hand','ant',['ip joints','proximal interphalangeal joints','distal interphalangeal joints'],'Hinge joints of the fingers (PIP and DIP) with palmar plates preventing hyperextension.',['capsule_pip','capsule_dip']],
+/* ---- LIGAMENTS ---- */
+['lig_conoid','Conoid ligament','Ligament','Shoulder girdle','ant',['conoid'],'Medial, vertical part of the coracoclavicular ligament, from coracoid to the conoid tubercle of the clavicle.'],
+['lig_trapezoid','Trapezoid ligament','Ligament','Shoulder girdle','ant',['trapezoid'],'Lateral, horizontal part of the coracoclavicular ligament, from coracoid to the trapezoid line of the clavicle.'],
+['coracoclavicular','Coracoclavicular ligament','Ligament','Shoulder girdle','ant',[],'Conoid + trapezoid ligaments suspending the scapula and arm from the clavicle; torn in shoulder separation.',['lig_conoid','lig_trapezoid']],
+['lig_coracoacromial','Coracoacromial ligament','Ligament','Shoulder','antlat',['coraco-acromial ligament'],'From coracoid to acromion, forming the coracoacromial arch above the humeral head.'],
+['lig_ac','Acromioclavicular ligament','Ligament','Shoulder girdle','lat',['ac ligament'],'Thickens the acromioclavicular joint capsule above; horizontal stability of the AC joint.'],
+['lig_coracohumeral','Coracohumeral ligament','Ligament','Shoulder','ant',[],'From the coracoid base to the greater tubercle, reinforcing the top of the shoulder capsule.'],
+['lig_sghl','Superior glenohumeral ligament','Ligament','Shoulder','ant',[],'Capsular thickening from the supraglenoid region to the lesser tubercle.'],
+['lig_mghl','Middle glenohumeral ligament','Ligament','Shoulder','ant',[],'Capsular thickening crossing in front of subscapularis to the lesser tubercle.'],
+['lig_ighl','Inferior glenohumeral ligament','Ligament','Shoulder','ant',[],'Hammock-like capsular thickening under the humeral head; main restraint in abduction.'],
+['lig_transversehumeral','Transverse humeral ligament','Ligament','Shoulder','ant',[],'Bridges the intertubercular groove, holding the long head of biceps tendon in place.'],
+['lig_annular','Annular ligament','Ligament','Elbow & forearm','antlat',['annular ligament of radius'],'Ring of ligament holding the radial head against the ulna in the proximal radioulnar joint.'],
+['lig_radialcollateral','Radial collateral ligament','Ligament','Elbow & forearm','lat',['lateral collateral ligament of elbow','radial collateral ligament of elbow'],'Fan from the lateral epicondyle blending into the annular ligament; resists varus stress at the elbow.'],
+['lig_ulnarcollateral','Ulnar collateral ligament','Ligament','Elbow & forearm','ant',['medial collateral ligament of elbow','ulnar collateral ligament of elbow'],'From the medial epicondyle to the coronoid and olecranon; resists valgus stress \u2014 the Tommy John ligament.'],
+['lig_interosseousmembrane','Interosseous membrane','Ligament','Elbow & forearm','ant',['interosseous membrane of forearm'],'Fibrous sheet between radius and ulna transmitting load from hand to elbow; central band is strongest.'],
+['lig_obliquecord','Oblique cord','Ligament','Elbow & forearm','ant',[],'Small cord from the ulnar tuberosity to below the radial tuberosity, running opposite the interosseous membrane.'],
+['lig_quadrate','Quadrate ligament','Ligament','Elbow & forearm','ant',[],'From the radial notch of the ulna to the neck of the radius, tightening in pronation and supination extremes.'],
+['lig_dorsalradiocarpal','Dorsal radiocarpal ligament','Ligament','Wrist & hand','post',['dorsal wrist ligament'],'From the dorsal radius to the triquetrum; resists palmar displacement of the carpus.'],
+['lig_radialcollateralwrist','Radial collateral ligament of wrist','Ligament','Wrist & hand','antlat',['radial collateral ligament of wrist joint'],'From the radial styloid to the scaphoid; resists ulnar deviation.'],
+['lig_ulnarcollateralwrist','Ulnar collateral ligament of wrist','Ligament','Wrist & hand','ant',['ulnar collateral ligament of wrist joint'],'From the ulnar styloid to triquetrum and pisiform; resists radial deviation.'],
+['lig_dorsalradioulnar','Dorsal radioulnar ligament','Ligament','Wrist & hand','post',['dorsal radio-ulnar ligament'],'Dorsal thickening of the distal radioulnar joint capsule, tight in pronation.'],
+['lig_palmaradioulnar','Palmar radioulnar ligament','Ligament','Wrist & hand','ant',['palmar radio-ulnar ligament'],'Palmar thickening of the distal radioulnar joint capsule, tight in supination.'],
+['lig_costoclavicular','Costoclavicular ligament','Ligament','Shoulder girdle','ant',[],'From the first costal cartilage to the underside of the clavicle; limits elevation of the clavicle.'],
+['lig_antsternoclavicular','Anterior sternoclavicular ligament','Ligament','Shoulder girdle','ant',[],'Reinforces the front of the sternoclavicular joint capsule.'],
+['lig_suptransversescapular','Superior transverse scapular ligament','Ligament','Shoulder','post',['suprascapular ligament'],'Bridges the scapular notch; the suprascapular nerve passes beneath it, the artery above.'],
+['lig_deeptransversemetacarpal','Deep transverse metacarpal ligament','Ligament','Wrist & hand','ant',[],'Links the palmar plates of the finger MCP joints, limiting their independent spread.'],
+/* ---- NERVES: brachial plexus ---- */
+['rootsplexus','Roots of brachial plexus','Nerve','Brachial plexus','ant',['brachial plexus roots','roots'],'Ventral rami C5\u2013T1 emerging between scalenus anterior and medius.'],
+['superiortrunk','Superior trunk','Nerve','Brachial plexus','ant',['upper trunk','superior trunk of brachial plexus'],'Union of C5 and C6 roots; gives the suprascapular nerve and nerve to subclavius.'],
+['middletrunk','Middle trunk','Nerve','Brachial plexus','ant',['middle trunk of brachial plexus'],'Continuation of the C7 root alone.'],
+['inferiortrunk','Inferior trunk','Nerve','Brachial plexus','ant',['lower trunk','inferior trunk of brachial plexus'],'Union of C8 and T1 roots behind the subclavian artery.'],
+['posteriorcord','Posterior cord','Nerve','Brachial plexus','ant',['posterior cord of brachial plexus'],'Behind the axillary artery; continues as the radial nerve and gives the axillary nerve.'],
+/* ---- NERVES: branches to shoulder & back ---- */
+['suprascapularn','Suprascapular nerve','Nerve','Branches \u2014 shoulder & back','post',['suprascapular'],'From the superior trunk (C5\u2013C6) through the scapular notch to supraspinatus and infraspinatus.'],
+['dorsalscapularn','Dorsal scapular nerve','Nerve','Branches \u2014 shoulder & back','post',['dorsal scapular'],'From the C5 root, piercing scalenus medius to supply the rhomboids and levator scapulae.'],
+['longthoracn','Long thoracic nerve','Nerve','Branches \u2014 shoulder & back','antlat',['long thoracic','nerve to serratus anterior'],'From C5\u2013C7 roots, descending on serratus anterior; injury causes winged scapula.'],
+['lateralpectoraln','Lateral pectoral nerve','Nerve','Branches \u2014 shoulder & back','ant',['lateral pectoral'],'From the lateral cord (C5\u2013C7) to pectoralis major.'],
+['medialpectoraln','Medial pectoral nerve','Nerve','Branches \u2014 shoulder & back','ant',['medial pectoral'],'From the medial cord (C8\u2013T1), piercing pectoralis minor to supply both pectoral muscles.'],
+['superiorsubscapularn','Superior subscapular nerve','Nerve','Branches \u2014 shoulder & back','ant',['upper subscapular nerve','superior subscapular'],'From the posterior cord (C5\u2013C6) to the upper part of subscapularis.'],
+['inferiorsubscapularn','Inferior subscapular nerve','Nerve','Branches \u2014 shoulder & back','ant',['lower subscapular nerve','inferior subscapular'],'From the posterior cord (C5\u2013C6) to subscapularis and teres major.'],
+['thoracodorsaln','Thoracodorsal nerve','Nerve','Branches \u2014 shoulder & back','post',['thoracodorsal','nerve to latissimus dorsi'],'From the posterior cord (C6\u2013C8) running with its artery to latissimus dorsi.'],
+/* ---- NERVES: terminal branches ---- */
+['axillary','Axillary nerve','Nerve','Terminal branches','postlat',['axillary'],'Branch of the posterior cord (C5\u2013C6) winding around the surgical neck of the humerus to supply deltoid.'],
+['musculocutaneous','Musculocutaneous nerve','Nerve','Terminal branches','antlat',['musculocutaneous'],'Branch of the lateral cord (C5\u2013C7) supplying the anterior arm muscles, piercing coracobrachialis.'],
+['radial','Radial nerve','Nerve','Terminal branches','postlat',['radial'],'Largest branch of the brachial plexus; spirals in the radial groove and supplies the extensors. Injury causes wrist drop.'],
+['median','Median nerve','Nerve','Terminal branches','ant',['median'],'Runs down the centre of the forearm and through the carpal tunnel; supplies most flexors and the thenar muscles.'],
+['ulnar','Ulnar nerve','Nerve','Terminal branches','ant',['ulnar'],'Passes behind the medial epicondyle (the \u201cfunny bone\u201d) and supplies most intrinsic hand muscles.'],
+/* ---- NERVES: cutaneous branches ---- */
+['medialbrachialcutn','Medial brachial cutaneous nerve','Nerve','Cutaneous branches','ant',['medial cutaneous nerve of arm'],'From the medial cord (T1); supplies skin of the medial arm.'],
+['medialantebrachialcutn','Medial antebrachial cutaneous nerve','Nerve','Cutaneous branches','ant',['medial cutaneous nerve of forearm'],'From the medial cord (C8\u2013T1); supplies skin of the medial forearm.'],
+['lateralantebrachialcutn','Lateral antebrachial cutaneous nerve','Nerve','Cutaneous branches','ant',['lateral cutaneous nerve of forearm'],'Continuation of the musculocutaneous nerve emerging lateral to biceps; supplies the lateral forearm.'],
+['postantebrachialcutn','Posterior antebrachial cutaneous nerve','Nerve','Cutaneous branches','post',['posterior cutaneous nerve of forearm'],'Branch of the radial nerve supplying skin over the posterior forearm.'],
+['inflateralbrachialcutn','Inferior lateral brachial cutaneous nerve','Nerve','Cutaneous branches','antlat',['inferior lateral cutaneous nerve of arm'],'Branch of the radial nerve to skin of the lower lateral arm.'],
+/* ---- NERVES: forearm & hand branches ---- */
+['postinterosseousn','Posterior interosseous nerve','Nerve','Forearm & hand branches','post',['deep branch of radial nerve','pin'],'Motor branch of the radial nerve through supinator to the deep extensors; no cutaneous supply.'],
+['superficialradialn','Superficial branch of radial nerve','Nerve','Forearm & hand branches','antlat',['superficial radial nerve'],'Sensory branch running under brachioradialis to the dorsum of the hand and thumb.'],
+['antinterosseousn','Anterior interosseous nerve','Nerve','Forearm & hand branches','ant',['ain','anterior interosseous nerve of forearm'],'Branch of the median nerve on the interosseous membrane to flexor pollicis longus, lateral profundus and pronator quadratus.'],
+['palmarbranchmedian','Palmar branch of median nerve','Nerve','Forearm & hand branches','ant',[],'Arises above the wrist and passes superficial to the flexor retinaculum to supply the thenar skin.'],
+['dorsalbranchulnar','Dorsal branch of ulnar nerve','Nerve','Forearm & hand branches','post',[],'Winds around the ulna above the wrist to supply the dorsal medial hand and little finger.'],
+['deepbranchulnar','Deep branch of ulnar nerve','Nerve','Forearm & hand branches','ant',[],'Hooks around the hamulus of the hamate across the palm to the interossei and adductor pollicis.'],
+/* ---- ARTERIES ---- */
+['subclavianartery','Subclavian artery','Artery','Neck & shoulder','ant',['subclavian'],'Arches over the first rib between scalenus anterior and medius; becomes the axillary artery at the lateral border of the first rib.'],
+['transversecervicalartery','Transverse cervical artery','Artery','Neck & shoulder','post',['transverse cervical'],'Branch of the thyrocervical trunk crossing the neck to trapezius.'],
+['suprascapularartery','Suprascapular artery','Artery','Neck & shoulder','post',['suprascapular'],'Crosses above the superior transverse scapular ligament to the supraspinous and infraspinous fossae.'],
+['axillaryartery','Axillary artery','Artery','Axilla','ant',['axillary'],'Continuation of the subclavian through the axilla, divided into three parts by pectoralis minor.'],
+['thoracoacromialartery','Thoracoacromial artery','Artery','Axilla','ant',['thoraco-acromial artery','thoracoacromial'],'Short trunk from the second part of the axillary artery piercing the clavipectoral fascia.'],
+['lateralthoracicartery','Lateral thoracic artery','Artery','Axilla','ant',['lateral thoracic'],'Descends on serratus anterior with the long thoracic nerve, supplying the lateral chest wall and breast.'],
+['subscapularartery','Subscapular artery','Artery','Axilla','ant',['subscapular'],'Largest branch of the axillary artery, dividing into circumflex scapular and thoracodorsal arteries.'],
+['antcircumflexhumeralartery','Anterior circumflex humeral artery','Artery','Axilla','ant',['anterior circumflex humeral'],'Winds around the front of the surgical neck of the humerus.'],
+['postcircumflexhumeralartery','Posterior circumflex humeral artery','Artery','Axilla','post',['posterior circumflex humeral'],'Passes through the quadrangular space with the axillary nerve around the surgical neck.'],
+['brachialartery','Brachial artery','Artery','Arm','ant',['brachial'],'Main artery of the arm, medial to biceps; palpable in the cubital fossa where it divides.'],
+['deepbrachialartery','Deep brachial artery','Artery','Arm','post',['profunda brachii artery','profunda brachii','deep artery of arm'],'Largest branch of the brachial artery, spiralling with the radial nerve in the radial groove.'],
+['supulnarcollateralartery','Superior ulnar collateral artery','Artery','Arm','ant',[],'Branch of the brachial artery descending with the ulnar nerve behind the medial epicondyle.'],
+['radialartery','Radial artery','Artery','Forearm','ant',['radial'],'Lateral terminal branch of the brachial artery; pulse felt against the distal radius, then through the snuffbox.'],
+['ulnarartery','Ulnar artery','Artery','Forearm','ant',['ulnar'],'Larger terminal branch of the brachial artery, entering the hand superficial to the flexor retinaculum with the ulnar nerve.'],
+['commoninterosseousartery','Common interosseous artery','Artery','Forearm','ant',[],'Short branch of the ulnar artery dividing into anterior and posterior interosseous arteries.'],
+['postinterosseousartery','Posterior interosseous artery','Artery','Forearm','post',[],'Passes to the extensor compartment above the interosseous membrane, supplying the deep extensors.'],
+['superficialpalmararch','Superficial palmar arch','Artery','Hand','ant',[],'Mainly the continuation of the ulnar artery across the palm, deep to the palmar aponeurosis.'],
+['deeppalmararch','Deep palmar arch','Artery','Hand','ant',[],'Mainly the continuation of the radial artery across the bases of the metacarpals, with the deep branch of the ulnar nerve.'],
+/* ---- VEINS ---- */
+['subclavianvein','Subclavian vein','Vein','Shoulder & axilla','ant',['subclavian'],'Continuation of the axillary vein in front of scalenus anterior; the usual central line target.'],
+['axillaryvein','Axillary vein','Vein','Shoulder & axilla','ant',['axillary'],'Continuation of the basilic vein through the axilla, medial to the axillary artery; becomes the subclavian vein.'],
+['cephalic','Cephalic vein','Vein','Superficial','ant',['cephalic'],'Superficial vein running up the lateral (thumb) side of the limb into the deltopectoral groove.'],
+['basilic','Basilic vein','Vein','Superficial','ant',['basilic'],'Superficial vein running up the medial side of the limb; becomes the axillary vein.'],
+['mediancubital','Median cubital vein','Vein','Superficial','ant',['median cubital'],'Diagonal vein across the cubital fossa linking cephalic and basilic veins \u2014 the usual venepuncture site.'],
+['medianantebrachialvein','Median antebrachial vein','Vein','Superficial','ant',['median vein of forearm'],'Superficial vein ascending the front of the forearm to join the median cubital or basilic vein.'],
+['brachialveins','Brachial veins','Vein','Deep','ant',['brachial vein','venae comitantes'],'Paired deep veins accompanying the brachial artery.'],
+['radialveins','Radial veins','Vein','Deep','ant',['radial vein'],'Paired deep veins accompanying the radial artery.'],
+['ulnarveins','Ulnar veins','Vein','Deep','ant',['ulnar vein'],'Paired deep veins accompanying the ulnar artery.'],
+['dorsalvenous','Dorsal venous network','Vein','Hand','post',['dorsal venous arch','dorsal veins','venous network','dorsal venous network of hand'],'Network of veins on the back of the hand draining into the cephalic and basilic veins.'],
+['supvenouspalmararch','Superficial venous palmar arch','Vein','Hand','ant',[],'Venous arch in the palm accompanying the superficial palmar arterial arch.'],
+['deepvenouspalmararch','Deep venous palmar arch','Vein','Hand','ant',[],'Venous arch accompanying the deep palmar arterial arch at the bases of the metacarpals.']
+];
+var CATS=[
+  {cat:'Bone',plural:'Bones',sub:'Both upper limbs, thoracic cage & spine'},
+  {cat:'Muscle',plural:'Muscles',sub:'Pectoral region, back, shoulder, arm, forearm & hand'},
+  {cat:'Joint',plural:'Joints',sub:'Sternoclavicular to interphalangeal, both sides'},
+  {cat:'Ligament',plural:'Ligaments',sub:'Shoulder girdle to hand, plus the thoracic cage'},
+  {cat:'Nerve',plural:'Nerves',sub:'Brachial plexus to digital branches, both sides'},
+  {cat:'Artery',plural:'Arteries',sub:'Subclavian to digital arteries, both sides'},
+  {cat:'Vein',plural:'Veins',sub:'Superficial, deep & palmar arches, both sides'}
+];
+var CATALOG=[
+["Clavicle (right)", "Bone", "Right", "Shoulder girdle", "ant"],
+["Clavicle (left)", "Bone", "Left", "Shoulder girdle", "ant"],
+["Scapula (right)", "Bone", "Right", "Shoulder girdle", "ant"],
+["Scapula (left)", "Bone", "Left", "Shoulder girdle", "ant"],
+["Humerus (right)", "Bone", "Right", "Arm", "ant"],
+["Humerus (left)", "Bone", "Left", "Arm", "ant"],
+["Radius (right)", "Bone", "Right", "Forearm", "ant"],
+["Radius (left)", "Bone", "Left", "Forearm", "ant"],
+["Ulna (right)", "Bone", "Right", "Forearm", "ant"],
+["Ulna (left)", "Bone", "Left", "Forearm", "ant"],
+["Capitate bone (right)", "Bone", "Right", "Wrist — carpals", "ant"],
+["Capitate bone (left)", "Bone", "Left", "Wrist — carpals", "ant"],
+["Hamate bone (right)", "Bone", "Right", "Wrist — carpals", "ant"],
+["Hamate bone (left)", "Bone", "Left", "Wrist — carpals", "ant"],
+["Lunate bone (right)", "Bone", "Right", "Wrist — carpals", "ant"],
+["Lunate bone (left)", "Bone", "Left", "Wrist — carpals", "ant"],
+["Pisiform bone (right)", "Bone", "Right", "Wrist — carpals", "ant"],
+["Pisiform bone (left)", "Bone", "Left", "Wrist — carpals", "ant"],
+["Scaphoid bone (right)", "Bone", "Right", "Wrist — carpals", "antlat"],
+["Scaphoid bone (left)", "Bone", "Left", "Wrist — carpals", "antlat"],
+["Trapezium bone (right)", "Bone", "Right", "Wrist — carpals", "ant"],
+["Trapezium bone (left)", "Bone", "Left", "Wrist — carpals", "ant"],
+["Trapezoid bone (right)", "Bone", "Right", "Wrist — carpals", "ant"],
+["Trapezoid bone (left)", "Bone", "Left", "Wrist — carpals", "ant"],
+["Triquetrum bone (right)", "Bone", "Right", "Wrist — carpals", "ant"],
+["Triquetrum bone (left)", "Bone", "Left", "Wrist — carpals", "ant"],
+["Proximal phalanx of first finger of hand (right)", "Bone", "Right", "Hand", "ant"],
+["Proximal phalanx of first finger of hand (left)", "Bone", "Left", "Hand", "ant"],
+["Distal phalanx of first finger of hand (right)", "Bone", "Right", "Hand", "ant"],
+["Distal phalanx of first finger of hand (left)", "Bone", "Left", "Hand", "ant"],
+["Proximal phalanx of second finger of hand (right)", "Bone", "Right", "Hand", "ant"],
+["Proximal phalanx of second finger of hand (left)", "Bone", "Left", "Hand", "ant"],
+["Middle phalanx of second finger of hand (right)", "Bone", "Right", "Hand", "ant"],
+["Middle phalanx of second finger of hand (left)", "Bone", "Left", "Hand", "ant"],
+["Distal phalanx of second finger of hand (right)", "Bone", "Right", "Hand", "ant"],
+["Distal phalanx of second finger of hand (left)", "Bone", "Left", "Hand", "ant"],
+["Proximal phalanx of third finger of hand (right)", "Bone", "Right", "Hand", "ant"],
+["Proximal phalanx of third finger of hand (left)", "Bone", "Left", "Hand", "ant"],
+["Middle phalanx of third finger of hand (right)", "Bone", "Right", "Hand", "ant"],
+["Middle phalanx of third finger of hand (left)", "Bone", "Left", "Hand", "ant"],
+["Distal phalanx of third finger of hand (right)", "Bone", "Right", "Hand", "ant"],
+["Distal phalanx of third finger of hand (left)", "Bone", "Left", "Hand", "ant"],
+["Proximal phalanx of fourth finger of hand (right)", "Bone", "Right", "Hand", "ant"],
+["Proximal phalanx of fourth finger of hand (left)", "Bone", "Left", "Hand", "ant"],
+["Middle phalanx of fourth finger of hand (right)", "Bone", "Right", "Hand", "ant"],
+["Middle phalanx of fourth finger of hand (left)", "Bone", "Left", "Hand", "ant"],
+["Distal phalanx of fourth finger of hand (right)", "Bone", "Right", "Hand", "ant"],
+["Distal phalanx of fourth finger of hand (left)", "Bone", "Left", "Hand", "ant"],
+["Proximal phalanx of fifth finger of hand (right)", "Bone", "Right", "Hand", "ant"],
+["Proximal phalanx of fifth finger of hand (left)", "Bone", "Left", "Hand", "ant"],
+["Middle phalanx of fifth finger of hand (right)", "Bone", "Right", "Hand", "ant"],
+["Middle phalanx of fifth finger of hand (left)", "Bone", "Left", "Hand", "ant"],
+["Distal phalanx of fifth finger of hand (right)", "Bone", "Right", "Hand", "ant"],
+["Distal phalanx of fifth finger of hand (left)", "Bone", "Left", "Hand", "ant"],
+["First metacarpal bone (right)", "Bone", "Right", "Hand", "ant"],
+["First metacarpal bone (left)", "Bone", "Left", "Hand", "ant"],
+["Second metacarpal bone (right)", "Bone", "Right", "Hand", "ant"],
+["Second metacarpal bone (left)", "Bone", "Left", "Hand", "ant"],
+["Third metacarpal bone (right)", "Bone", "Right", "Hand", "ant"],
+["Third metacarpal bone (left)", "Bone", "Left", "Hand", "ant"],
+["Fourth metacarpal bone (right)", "Bone", "Right", "Hand", "ant"],
+["Fourth metacarpal bone (left)", "Bone", "Left", "Hand", "ant"],
+["Fifth metacarpal bone (right)", "Bone", "Right", "Hand", "ant"],
+["Fifth metacarpal bone (left)", "Bone", "Left", "Hand", "ant"],
+["First rib (right)", "Bone", "Right", "Thorax — ribs & sternum", "ant"],
+["First rib (left)", "Bone", "Left", "Thorax — ribs & sternum", "ant"],
+["Second rib (right)", "Bone", "Right", "Thorax — ribs & sternum", "ant"],
+["Second rib (left)", "Bone", "Left", "Thorax — ribs & sternum", "ant"],
+["Third rib (right)", "Bone", "Right", "Thorax — ribs & sternum", "ant"],
+["Third rib (left)", "Bone", "Left", "Thorax — ribs & sternum", "ant"],
+["Fourth rib (right)", "Bone", "Right", "Thorax — ribs & sternum", "ant"],
+["Fourth rib (left)", "Bone", "Left", "Thorax — ribs & sternum", "ant"],
+["Fifth rib (right)", "Bone", "Right", "Thorax — ribs & sternum", "ant"],
+["Fifth rib (left)", "Bone", "Left", "Thorax — ribs & sternum", "ant"],
+["Sixth rib (right)", "Bone", "Right", "Thorax — ribs & sternum", "ant"],
+["Sixth rib (left)", "Bone", "Left", "Thorax — ribs & sternum", "ant"],
+["Seventh rib (right)", "Bone", "Right", "Thorax — ribs & sternum", "ant"],
+["Seventh rib (left)", "Bone", "Left", "Thorax — ribs & sternum", "ant"],
+["Eighth rib (right)", "Bone", "Right", "Thorax — ribs & sternum", "ant"],
+["Eighth rib (left)", "Bone", "Left", "Thorax — ribs & sternum", "ant"],
+["Ninth rib (right)", "Bone", "Right", "Thorax — ribs & sternum", "ant"],
+["Ninth rib (left)", "Bone", "Left", "Thorax — ribs & sternum", "ant"],
+["Tenth rib (right)", "Bone", "Right", "Thorax — ribs & sternum", "ant"],
+["Tenth rib (left)", "Bone", "Left", "Thorax — ribs & sternum", "ant"],
+["Eleventh rib (right)", "Bone", "Right", "Thorax — ribs & sternum", "ant"],
+["Eleventh rib (left)", "Bone", "Left", "Thorax — ribs & sternum", "ant"],
+["Twelfth rib (right)", "Bone", "Right", "Thorax — ribs & sternum", "ant"],
+["Twelfth rib (left)", "Bone", "Left", "Thorax — ribs & sternum", "ant"],
+["Body of sternum", "Bone", "Midline", "Thorax — ribs & sternum", "ant"],
+["Costal cartilage of first rib (right)", "Bone", "Right", "Thorax — ribs & sternum", "ant"],
+["Costal cartilage of first rib (left)", "Bone", "Left", "Thorax — ribs & sternum", "ant"],
+["Costal cartilage of second rib (right)", "Bone", "Right", "Thorax — ribs & sternum", "ant"],
+["Costal cartilage of second rib (left)", "Bone", "Left", "Thorax — ribs & sternum", "ant"],
+["Costal cartilage of third rib (right)", "Bone", "Right", "Thorax — ribs & sternum", "ant"],
+["Costal cartilage of third rib (left)", "Bone", "Left", "Thorax — ribs & sternum", "ant"],
+["Costal cartilage of fourth rib (right)", "Bone", "Right", "Thorax — ribs & sternum", "ant"],
+["Costal cartilage of fourth rib (left)", "Bone", "Left", "Thorax — ribs & sternum", "ant"],
+["Costal cartilage of fifth rib (right)", "Bone", "Right", "Thorax — ribs & sternum", "ant"],
+["Costal cartilage of fifth rib (left)", "Bone", "Left", "Thorax — ribs & sternum", "ant"],
+["Costal cartilage of sixth rib (right)", "Bone", "Right", "Thorax — ribs & sternum", "ant"],
+["Costal cartilage of sixth rib (left)", "Bone", "Left", "Thorax — ribs & sternum", "ant"],
+["Costal cartilage of seventh rib (right)", "Bone", "Right", "Thorax — ribs & sternum", "ant"],
+["Costal cartilage of seventh rib (left)", "Bone", "Left", "Thorax — ribs & sternum", "ant"],
+["Costal cartilage of eighth rib (right)", "Bone", "Right", "Thorax — ribs & sternum", "ant"],
+["Costal cartilage of eighth rib (left)", "Bone", "Left", "Thorax — ribs & sternum", "ant"],
+["Costal cartilage of ninth rib (right)", "Bone", "Right", "Thorax — ribs & sternum", "ant"],
+["Costal cartilage of ninth rib (left)", "Bone", "Left", "Thorax — ribs & sternum", "ant"],
+["Costal cartilage of tenth rib (right)", "Bone", "Right", "Thorax — ribs & sternum", "ant"],
+["Costal cartilage of tenth rib (left)", "Bone", "Left", "Thorax — ribs & sternum", "ant"],
+["Manubrium of sternum", "Bone", "Midline", "Thorax — ribs & sternum", "ant"],
+["Xiphoid process", "Bone", "Midline", "Thorax — ribs & sternum", "ant"],
+["Vertebra C5", "Bone", "Midline", "Spine", "post"],
+["Vertebra C6", "Bone", "Midline", "Spine", "post"],
+["Vertebra C7", "Bone", "Midline", "Spine", "post"],
+["Vertebra T1", "Bone", "Midline", "Spine", "post"],
+["Vertebra T2", "Bone", "Midline", "Spine", "post"],
+["Vertebra T3", "Bone", "Midline", "Spine", "post"],
+["Vertebra T4", "Bone", "Midline", "Spine", "post"],
+["Vertebra T5", "Bone", "Midline", "Spine", "post"],
+["Vertebra T6", "Bone", "Midline", "Spine", "post"],
+["Vertebra T7", "Bone", "Midline", "Spine", "post"],
+["Vertebra T8", "Bone", "Midline", "Spine", "post"],
+["Vertebra T9", "Bone", "Midline", "Spine", "post"],
+["Vertebra T10", "Bone", "Midline", "Spine", "post"],
+["Vertebra T11", "Bone", "Midline", "Spine", "post"],
+["Vertebra T12", "Bone", "Midline", "Spine", "post"],
+["(Abdominal part of pectoralis major muscle) (right)", "Muscle", "Right", "Pectoral region", "ant"],
+["(Abdominal part of pectoralis major muscle) (left)", "Muscle", "Left", "Pectoral region", "ant"],
+["Clavicular head of pectoralis major muscle (right)", "Muscle", "Right", "Pectoral region", "ant"],
+["Clavicular head of pectoralis major muscle (left)", "Muscle", "Left", "Pectoral region", "ant"],
+["Pectoralis minor muscle (right)", "Muscle", "Right", "Pectoral region", "ant"],
+["Pectoralis minor muscle (left)", "Muscle", "Left", "Pectoral region", "ant"],
+["Serratus anterior muscle (right)", "Muscle", "Right", "Pectoral region", "antlat"],
+["Serratus anterior muscle (left)", "Muscle", "Left", "Pectoral region", "antlat"],
+["Sternocostal head of pectoralis major muscle (right)", "Muscle", "Right", "Pectoral region", "ant"],
+["Sternocostal head of pectoralis major muscle (left)", "Muscle", "Left", "Pectoral region", "ant"],
+["Subclavius muscle (right)", "Muscle", "Right", "Pectoral region", "ant"],
+["Subclavius muscle (left)", "Muscle", "Left", "Pectoral region", "ant"],
+["Ascending part of trapezius muscle (right)", "Muscle", "Right", "Back", "post"],
+["Ascending part of trapezius muscle (left)", "Muscle", "Left", "Back", "post"],
+["Descending part of trapezius muscle (right)", "Muscle", "Right", "Back", "post"],
+["Descending part of trapezius muscle (left)", "Muscle", "Left", "Back", "post"],
+["Iliocostalis colli muscle (right)", "Muscle", "Right", "Back", "post"],
+["Iliocostalis colli muscle (left)", "Muscle", "Left", "Back", "post"],
+["Iliocostalis thoracis muscle (right)", "Muscle", "Right", "Back", "post"],
+["Iliocostalis thoracis muscle (left)", "Muscle", "Left", "Back", "post"],
+["Interspinales colli muscles (right)", "Muscle", "Right", "Back", "post"],
+["Interspinales colli muscles (left)", "Muscle", "Left", "Back", "post"],
+["Interspinales thoracis muscles (right)", "Muscle", "Right", "Back", "post"],
+["Interspinales thoracis muscles (left)", "Muscle", "Left", "Back", "post"],
+["Latissimus dorsi muscle (right)", "Muscle", "Right", "Back", "post"],
+["Latissimus dorsi muscle (left)", "Muscle", "Left", "Back", "post"],
+["Levator scapulae (right)", "Muscle", "Right", "Back", "post"],
+["Levator scapulae (left)", "Muscle", "Left", "Back", "post"],
+["Longissimus colli muscle (right)", "Muscle", "Right", "Back", "post"],
+["Longissimus colli muscle (left)", "Muscle", "Left", "Back", "post"],
+["Longissimus thoracis muscle (right)", "Muscle", "Right", "Back", "post"],
+["Longissimus thoracis muscle (left)", "Muscle", "Left", "Back", "post"],
+["Multifidus colli muscle (right)", "Muscle", "Right", "Back", "post"],
+["Multifidus colli muscle (left)", "Muscle", "Left", "Back", "post"],
+["Multifidus thoracis muscle (right)", "Muscle", "Right", "Back", "post"],
+["Multifidus thoracis muscle (left)", "Muscle", "Left", "Back", "post"],
+["Rhomboid major muscle (right)", "Muscle", "Right", "Back", "post"],
+["Rhomboid major muscle (left)", "Muscle", "Left", "Back", "post"],
+["Rhomboid minor muscle (right)", "Muscle", "Right", "Back", "post"],
+["Rhomboid minor muscle (left)", "Muscle", "Left", "Back", "post"],
+["Rotatores (right)", "Muscle", "Right", "Back", "post"],
+["Rotatores (left)", "Muscle", "Left", "Back", "post"],
+["Semispinalis colli muscle (right)", "Muscle", "Right", "Back", "post"],
+["Semispinalis colli muscle (left)", "Muscle", "Left", "Back", "post"],
+["Semispinalis thoracis muscle (right)", "Muscle", "Right", "Back", "post"],
+["Semispinalis thoracis muscle (left)", "Muscle", "Left", "Back", "post"],
+["Serratus posterior inferior muscle (right)", "Muscle", "Right", "Back", "post"],
+["Serratus posterior inferior muscle (left)", "Muscle", "Left", "Back", "post"],
+["Serratus posterior superior muscle (right)", "Muscle", "Right", "Back", "post"],
+["Serratus posterior superior muscle (left)", "Muscle", "Left", "Back", "post"],
+["Spinalis colli muscle (right)", "Muscle", "Right", "Back", "post"],
+["Spinalis colli muscle (left)", "Muscle", "Left", "Back", "post"],
+["Spinalis thoracis muscle (right)", "Muscle", "Right", "Back", "post"],
+["Spinalis thoracis muscle (left)", "Muscle", "Left", "Back", "post"],
+["Splenius capitis muscle (right)", "Muscle", "Right", "Back", "post"],
+["Splenius capitis muscle (left)", "Muscle", "Left", "Back", "post"],
+["Splenius colli muscle (right)", "Muscle", "Right", "Back", "post"],
+["Splenius colli muscle (left)", "Muscle", "Left", "Back", "post"],
+["Transverse part of trapezius muscle (right)", "Muscle", "Right", "Back", "post"],
+["Transverse part of trapezius muscle (left)", "Muscle", "Left", "Back", "post"],
+["External intercostal muscles (right)", "Muscle", "Right", "Thoracic wall", "ant"],
+["External intercostal muscles (left)", "Muscle", "Left", "Thoracic wall", "ant"],
+["Innermost intercostal muscles (right)", "Muscle", "Right", "Thoracic wall", "ant"],
+["Innermost intercostal muscles (left)", "Muscle", "Left", "Thoracic wall", "ant"],
+["Internal intercostal muscles (right)", "Muscle", "Right", "Thoracic wall", "ant"],
+["Internal intercostal muscles (left)", "Muscle", "Left", "Thoracic wall", "ant"],
+["Transversus thoracis muscle (right)", "Muscle", "Right", "Thoracic wall", "ant"],
+["Transversus thoracis muscle (left)", "Muscle", "Left", "Thoracic wall", "ant"],
+["Acromial part of deltoid muscle (right)", "Muscle", "Right", "Shoulder & rotator cuff", "lat"],
+["Acromial part of deltoid muscle (left)", "Muscle", "Left", "Shoulder & rotator cuff", "lat"],
+["Clavicular part of deltoid muscle (right)", "Muscle", "Right", "Shoulder & rotator cuff", "lat"],
+["Clavicular part of deltoid muscle (left)", "Muscle", "Left", "Shoulder & rotator cuff", "lat"],
+["Deep head of pronator teres (right)", "Muscle", "Right", "Forearm", "ant"],
+["Deep head of pronator teres (left)", "Muscle", "Left", "Forearm", "ant"],
+["Infraspinatus muscle (right)", "Muscle", "Right", "Shoulder & rotator cuff", "post"],
+["Infraspinatus muscle (left)", "Muscle", "Left", "Shoulder & rotator cuff", "post"],
+["Scapular spinal part of deltoid muscle (right)", "Muscle", "Right", "Shoulder & rotator cuff", "lat"],
+["Scapular spinal part of deltoid muscle (left)", "Muscle", "Left", "Shoulder & rotator cuff", "lat"],
+["Subscapularis muscle (right)", "Muscle", "Right", "Shoulder & rotator cuff", "ant"],
+["Subscapularis muscle (left)", "Muscle", "Left", "Shoulder & rotator cuff", "ant"],
+["Superficial head of pronator teres (right)", "Muscle", "Right", "Forearm", "ant"],
+["Superficial head of pronator teres (left)", "Muscle", "Left", "Forearm", "ant"],
+["Supraspinatus muscle (right)", "Muscle", "Right", "Shoulder & rotator cuff", "post"],
+["Supraspinatus muscle (left)", "Muscle", "Left", "Shoulder & rotator cuff", "post"],
+["Teres major muscle (right)", "Muscle", "Right", "Shoulder & rotator cuff", "post"],
+["Teres major muscle (left)", "Muscle", "Left", "Shoulder & rotator cuff", "post"],
+["Teres minor muscle (right)", "Muscle", "Right", "Shoulder & rotator cuff", "post"],
+["Teres minor muscle (left)", "Muscle", "Left", "Shoulder & rotator cuff", "post"],
+["Brachialis muscle (right)", "Muscle", "Right", "Arm", "ant"],
+["Brachialis muscle (left)", "Muscle", "Left", "Arm", "ant"],
+["Coracobrachialis muscle (right)", "Muscle", "Right", "Arm", "ant"],
+["Coracobrachialis muscle (left)", "Muscle", "Left", "Arm", "ant"],
+["Lateral head of triceps brachii (right)", "Muscle", "Right", "Arm", "ant"],
+["Lateral head of triceps brachii (left)", "Muscle", "Left", "Arm", "ant"],
+["Long head of biceps brachii (right)", "Muscle", "Right", "Arm", "ant"],
+["Long head of biceps brachii (left)", "Muscle", "Left", "Arm", "ant"],
+["Long head of triceps brachii (right)", "Muscle", "Right", "Arm", "ant"],
+["Long head of triceps brachii (left)", "Muscle", "Left", "Arm", "ant"],
+["Medial head of triceps brachii (right)", "Muscle", "Right", "Arm", "ant"],
+["Medial head of triceps brachii (left)", "Muscle", "Left", "Arm", "ant"],
+["Short head of biceps brachii (right)", "Muscle", "Right", "Arm", "ant"],
+["Short head of biceps brachii (left)", "Muscle", "Left", "Arm", "ant"],
+["Abductor pollicis longus (right)", "Muscle", "Right", "Forearm", "postlat"],
+["Abductor pollicis longus (left)", "Muscle", "Left", "Forearm", "postlat"],
+["Anconeus muscle (right)", "Muscle", "Right", "Forearm", "ant"],
+["Anconeus muscle (left)", "Muscle", "Left", "Forearm", "ant"],
+["Brachioradialis muscle (right)", "Muscle", "Right", "Forearm", "ant"],
+["Brachioradialis muscle (left)", "Muscle", "Left", "Forearm", "ant"],
+["Extensor carpi radialis brevis (right)", "Muscle", "Right", "Forearm", "postlat"],
+["Extensor carpi radialis brevis (left)", "Muscle", "Left", "Forearm", "postlat"],
+["Extensor carpi radialis longus (right)", "Muscle", "Right", "Forearm", "postlat"],
+["Extensor carpi radialis longus (left)", "Muscle", "Left", "Forearm", "postlat"],
+["Extensor digiti minimi (right)", "Muscle", "Right", "Forearm", "ant"],
+["Extensor digiti minimi (left)", "Muscle", "Left", "Forearm", "ant"],
+["Extensor digitorum (right)", "Muscle", "Right", "Forearm", "ant"],
+["Extensor digitorum (left)", "Muscle", "Left", "Forearm", "ant"],
+["Extensor indicis (right)", "Muscle", "Right", "Forearm", "ant"],
+["Extensor indicis (left)", "Muscle", "Left", "Forearm", "ant"],
+["Extensor pollicis brevis (right)", "Muscle", "Right", "Forearm", "postlat"],
+["Extensor pollicis brevis (left)", "Muscle", "Left", "Forearm", "postlat"],
+["Extensor pollicis longus (right)", "Muscle", "Right", "Forearm", "ant"],
+["Extensor pollicis longus (left)", "Muscle", "Left", "Forearm", "ant"],
+["Flexor carpi radialis (right)", "Muscle", "Right", "Forearm", "ant"],
+["Flexor carpi radialis (left)", "Muscle", "Left", "Forearm", "ant"],
+["Flexor digitorum profundus (right)", "Muscle", "Right", "Forearm", "ant"],
+["Flexor digitorum profundus (left)", "Muscle", "Left", "Forearm", "ant"],
+["Flexor pollicis longus (right)", "Muscle", "Right", "Forearm", "ant"],
+["Flexor pollicis longus (left)", "Muscle", "Left", "Forearm", "ant"],
+["Humeral head of extensor carpi ulnaris (right)", "Muscle", "Right", "Forearm", "ant"],
+["Humeral head of extensor carpi ulnaris (left)", "Muscle", "Left", "Forearm", "ant"],
+["Humeral head of flexor carpi ulnaris (right)", "Muscle", "Right", "Forearm", "ant"],
+["Humeral head of flexor carpi ulnaris (left)", "Muscle", "Left", "Forearm", "ant"],
+["Humero-ulnar head of flexor digitorum superficialis (right)", "Muscle", "Right", "Forearm", "ant"],
+["Humero-ulnar head of flexor digitorum superficialis (left)", "Muscle", "Left", "Forearm", "ant"],
+["Palmaris longus muscle (right)", "Muscle", "Right", "Forearm", "ant"],
+["Palmaris longus muscle (left)", "Muscle", "Left", "Forearm", "ant"],
+["Pronator quadratus (right)", "Muscle", "Right", "Forearm", "ant"],
+["Pronator quadratus (left)", "Muscle", "Left", "Forearm", "ant"],
+["Radial head of flexor digitorum superficialis (right)", "Muscle", "Right", "Forearm", "ant"],
+["Radial head of flexor digitorum superficialis (left)", "Muscle", "Left", "Forearm", "ant"],
+["Supinator (right)", "Muscle", "Right", "Forearm", "postlat"],
+["Supinator (left)", "Muscle", "Left", "Forearm", "postlat"],
+["Ulnar head of extensor carpi ulnaris (right)", "Muscle", "Right", "Forearm", "ant"],
+["Ulnar head of extensor carpi ulnaris (left)", "Muscle", "Left", "Forearm", "ant"],
+["Ulnar head of flexor carpi ulnaris (right)", "Muscle", "Right", "Forearm", "ant"],
+["Ulnar head of flexor carpi ulnaris (left)", "Muscle", "Left", "Forearm", "ant"],
+["Abductor digiti minimi of hand (right)", "Muscle", "Right", "Hand", "ant"],
+["Abductor digiti minimi of hand (left)", "Muscle", "Left", "Hand", "ant"],
+["Abductor pollicis brevis (right)", "Muscle", "Right", "Hand", "ant"],
+["Abductor pollicis brevis (left)", "Muscle", "Left", "Hand", "ant"],
+["Deep head of flexor pollicis brevis (right)", "Muscle", "Right", "Hand", "ant"],
+["Deep head of flexor pollicis brevis (left)", "Muscle", "Left", "Hand", "ant"],
+["Dorsal interossei muscles of hand (right)", "Muscle", "Right", "Hand", "post"],
+["Dorsal interossei muscles of hand (left)", "Muscle", "Left", "Hand", "post"],
+["Flexor digiti minimi of hand (right)", "Muscle", "Right", "Hand", "ant"],
+["Flexor digiti minimi of hand (left)", "Muscle", "Left", "Hand", "ant"],
+["Lumbrical muscles of hand (right)", "Muscle", "Right", "Hand", "ant"],
+["Lumbrical muscles of hand (left)", "Muscle", "Left", "Hand", "ant"],
+["Oblique head of adductor pollicis (right)", "Muscle", "Right", "Hand", "ant"],
+["Oblique head of adductor pollicis (left)", "Muscle", "Left", "Hand", "ant"],
+["Opponens digiti minimi muscle of hand (right)", "Muscle", "Right", "Hand", "ant"],
+["Opponens digiti minimi muscle of hand (left)", "Muscle", "Left", "Hand", "ant"],
+["Opponens pollicis muscle (right)", "Muscle", "Right", "Hand", "ant"],
+["Opponens pollicis muscle (left)", "Muscle", "Left", "Hand", "ant"],
+["Palmar interossei muscles (right)", "Muscle", "Right", "Hand", "ant"],
+["Palmar interossei muscles (left)", "Muscle", "Left", "Hand", "ant"],
+["Superficial head of flexor pollicis brevis (right)", "Muscle", "Right", "Hand", "ant"],
+["Superficial head of flexor pollicis brevis (left)", "Muscle", "Left", "Hand", "ant"],
+["Transverse head of adductor pollicis (right)", "Muscle", "Right", "Hand", "ant"],
+["Transverse head of adductor pollicis (left)", "Muscle", "Left", "Hand", "ant"],
+["Articular capsule of acromioclavicular joint (right)", "Joint", "Right", "Shoulder girdle", "lat"],
+["Articular capsule of acromioclavicular joint (left)", "Joint", "Left", "Shoulder girdle", "lat"],
+["Articular capsule of sternoclavicular joint (right)", "Joint", "Right", "Shoulder girdle", "ant"],
+["Articular capsule of sternoclavicular joint (left)", "Joint", "Left", "Shoulder girdle", "ant"],
+["Articular disc of acromioclavicular joint (right)", "Joint", "Right", "Shoulder girdle", "lat"],
+["Articular disc of acromioclavicular joint (left)", "Joint", "Left", "Shoulder girdle", "lat"],
+["Articular disc of sternoclavicular joint (right)", "Joint", "Right", "Shoulder girdle", "ant"],
+["Articular disc of sternoclavicular joint (left)", "Joint", "Left", "Shoulder girdle", "ant"],
+["Articular capsule of glenohumeral joint (right)", "Joint", "Right", "Shoulder", "antlat"],
+["Articular capsule of glenohumeral joint (left)", "Joint", "Left", "Shoulder", "antlat"],
+["Glenoid labrum (right)", "Joint", "Right", "Shoulder", "antlat"],
+["Glenoid labrum (left)", "Joint", "Left", "Shoulder", "antlat"],
+["Articular capsule of elbow joint (right)", "Joint", "Right", "Elbow & forearm", "ant"],
+["Articular capsule of elbow joint (left)", "Joint", "Left", "Elbow & forearm", "ant"],
+["Articular disc of distal radio-ulnar joint (right)", "Joint", "Right", "Elbow & forearm", "ant"],
+["Articular disc of distal radio-ulnar joint (left)", "Joint", "Left", "Elbow & forearm", "ant"],
+["Articular capsule of radiocarpal joint (right)", "Joint", "Right", "Wrist & hand", "ant"],
+["Articular capsule of radiocarpal joint (left)", "Joint", "Left", "Wrist & hand", "ant"],
+["Articular capsules of distal interphalangeal joints (right)", "Joint", "Right", "Wrist & hand", "ant"],
+["Articular capsules of distal interphalangeal joints (left)", "Joint", "Left", "Wrist & hand", "ant"],
+["Articular capsules of metacarpophalangeal joints (right)", "Joint", "Right", "Wrist & hand", "ant"],
+["Articular capsules of metacarpophalangeal joints (left)", "Joint", "Left", "Wrist & hand", "ant"],
+["Articular capsules of proximal interphalangeal joints (right)", "Joint", "Right", "Wrist & hand", "ant"],
+["Articular capsules of proximal interphalangeal joints (left)", "Joint", "Left", "Wrist & hand", "ant"],
+["Acromioclavicular ligament (right)", "Ligament", "Right", "Shoulder girdle", "lat"],
+["Acromioclavicular ligament (left)", "Ligament", "Left", "Shoulder girdle", "lat"],
+["Anterior sternoclavicular ligament (right)", "Ligament", "Right", "Shoulder girdle", "ant"],
+["Anterior sternoclavicular ligament (left)", "Ligament", "Left", "Shoulder girdle", "ant"],
+["Conoid ligament (right)", "Ligament", "Right", "Shoulder girdle", "ant"],
+["Conoid ligament (left)", "Ligament", "Left", "Shoulder girdle", "ant"],
+["Costoclavicular ligament (right)", "Ligament", "Right", "Shoulder girdle", "ant"],
+["Costoclavicular ligament (left)", "Ligament", "Left", "Shoulder girdle", "ant"],
+["Interclavicular ligament (right)", "Ligament", "Right", "Shoulder girdle", "ant"],
+["Interclavicular ligament (left)", "Ligament", "Left", "Shoulder girdle", "ant"],
+["Posterior sternoclavicular ligament (right)", "Ligament", "Right", "Shoulder girdle", "post"],
+["Posterior sternoclavicular ligament (left)", "Ligament", "Left", "Shoulder girdle", "post"],
+["Trapezoid ligament (right)", "Ligament", "Right", "Shoulder girdle", "ant"],
+["Trapezoid ligament (left)", "Ligament", "Left", "Shoulder girdle", "ant"],
+["Coraco-acromial ligament (right)", "Ligament", "Right", "Shoulder", "antlat"],
+["Coraco-acromial ligament (left)", "Ligament", "Left", "Shoulder", "antlat"],
+["Coracohumeral ligament (right)", "Ligament", "Right", "Shoulder", "ant"],
+["Coracohumeral ligament (left)", "Ligament", "Left", "Shoulder", "ant"],
+["Inferior glenohumeral ligament (right)", "Ligament", "Right", "Shoulder", "antlat"],
+["Inferior glenohumeral ligament (left)", "Ligament", "Left", "Shoulder", "antlat"],
+["Inferior transverse scapular ligament (right)", "Ligament", "Right", "Shoulder", "ant"],
+["Inferior transverse scapular ligament (left)", "Ligament", "Left", "Shoulder", "ant"],
+["Middle glenohumeral ligament (right)", "Ligament", "Right", "Shoulder", "antlat"],
+["Middle glenohumeral ligament (left)", "Ligament", "Left", "Shoulder", "antlat"],
+["Superior glenohumeral ligament (right)", "Ligament", "Right", "Shoulder", "antlat"],
+["Superior glenohumeral ligament (left)", "Ligament", "Left", "Shoulder", "antlat"],
+["Superior transverse scapular ligament (right)", "Ligament", "Right", "Shoulder", "ant"],
+["Superior transverse scapular ligament (left)", "Ligament", "Left", "Shoulder", "ant"],
+["Transverse humeral ligament (right)", "Ligament", "Right", "Shoulder", "ant"],
+["Transverse humeral ligament (left)", "Ligament", "Left", "Shoulder", "ant"],
+["Annular ligament of radius (right)", "Ligament", "Right", "Elbow & forearm", "antlat"],
+["Annular ligament of radius (left)", "Ligament", "Left", "Elbow & forearm", "antlat"],
+["Interosseous membrane of forearm (right)", "Ligament", "Right", "Elbow & forearm", "ant"],
+["Interosseous membrane of forearm (left)", "Ligament", "Left", "Elbow & forearm", "ant"],
+["Oblique cord (right)", "Ligament", "Right", "Elbow & forearm", "ant"],
+["Oblique cord (left)", "Ligament", "Left", "Elbow & forearm", "ant"],
+["Quadrate ligament (right)", "Ligament", "Right", "Elbow & forearm", "ant"],
+["Quadrate ligament (left)", "Ligament", "Left", "Elbow & forearm", "ant"],
+["Radial collateral ligament (right)", "Ligament", "Right", "Elbow & forearm", "lat"],
+["Radial collateral ligament (left)", "Ligament", "Left", "Elbow & forearm", "lat"],
+["Ulnar collateral ligament (right)", "Ligament", "Right", "Elbow & forearm", "ant"],
+["Ulnar collateral ligament (left)", "Ligament", "Left", "Elbow & forearm", "ant"],
+["Capitohamate interosseous ligament (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Capitohamate interosseous ligament (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Collateral interphalangeal ligaments of hand (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Collateral interphalangeal ligaments of hand (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Collateral metacarpophalangeal ligaments (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Collateral metacarpophalangeal ligaments (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Deep transverse metacarpal ligament (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Deep transverse metacarpal ligament (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Dorsal carpometacarpal ligaments (right)", "Ligament", "Right", "Wrist & hand", "post"],
+["Dorsal carpometacarpal ligaments (left)", "Ligament", "Left", "Wrist & hand", "post"],
+["Dorsal intercarpal ligaments (right)", "Ligament", "Right", "Wrist & hand", "post"],
+["Dorsal intercarpal ligaments (left)", "Ligament", "Left", "Wrist & hand", "post"],
+["Dorsal metacarpal ligaments (right)", "Ligament", "Right", "Wrist & hand", "post"],
+["Dorsal metacarpal ligaments (left)", "Ligament", "Left", "Wrist & hand", "post"],
+["Dorsal radio-ulnar ligament (right)", "Ligament", "Right", "Wrist & hand", "post"],
+["Dorsal radio-ulnar ligament (left)", "Ligament", "Left", "Wrist & hand", "post"],
+["Dorsal radiocarpal ligament (right)", "Ligament", "Right", "Wrist & hand", "post"],
+["Dorsal radiocarpal ligament (left)", "Ligament", "Left", "Wrist & hand", "post"],
+["Dorsal scaphotriquetral ligament (right)", "Ligament", "Right", "Wrist & hand", "post"],
+["Dorsal scaphotriquetral ligament (left)", "Ligament", "Left", "Wrist & hand", "post"],
+["Dorsal ulnocarpal ligament (right)", "Ligament", "Right", "Wrist & hand", "post"],
+["Dorsal ulnocarpal ligament (left)", "Ligament", "Left", "Wrist & hand", "post"],
+["Extensor retinaculum of wrist (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Extensor retinaculum of wrist (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Flexor retinaculum of wrist (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Flexor retinaculum of wrist (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Interosseous metacarpal ligaments (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Interosseous metacarpal ligaments (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Lunotriquetral interosseous ligament (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Lunotriquetral interosseous ligament (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Palmar capitohamate ligament (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Palmar capitohamate ligament (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Palmar carpometacarpal ligaments (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Palmar carpometacarpal ligaments (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Palmar interphalangeal ligaments (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Palmar interphalangeal ligaments (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Palmar lunotriquetral ligament (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Palmar lunotriquetral ligament (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Palmar metacarpal ligaments (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Palmar metacarpal ligaments (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Palmar radio-ulnar ligament (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Palmar radio-ulnar ligament (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Palmar scaphotriquetral ligament (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Palmar scaphotriquetral ligament (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Palmar trapezoideocapitate ligament (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Palmar trapezoideocapitate ligament (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Pisohamate ligament (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Pisohamate ligament (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Pisometacarpal ligament (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Pisometacarpal ligament (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Pisotriquetral ligament (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Pisotriquetral ligament (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Radial collateral ligament of wrist joint (right)", "Ligament", "Right", "Wrist & hand", "antlat"],
+["Radial collateral ligament of wrist joint (left)", "Ligament", "Left", "Wrist & hand", "antlat"],
+["Radiate carpal ligament (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Radiate carpal ligament (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Radiocapitate ligament (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Radiocapitate ligament (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Radioscaphocapitate ligament (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Radioscaphocapitate ligament (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Scaphocapitate ligament (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Scaphocapitate ligament (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Scapholunate interosseous ligament (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Scapholunate interosseous ligament (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Scaphotrapeziotrapezoidal ligament (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Scaphotrapeziotrapezoidal ligament (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Superficial transverse metacarpal ligament (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Superficial transverse metacarpal ligament (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Trapeziotrapezoidal interosseous ligament (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Trapeziotrapezoidal interosseous ligament (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Trapezoideocapitate interosseous ligament (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Trapezoideocapitate interosseous ligament (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Triquetrocapitate ligament (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Triquetrocapitate ligament (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Triquetrohamate ligament (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Triquetrohamate ligament (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Ulnar collateral ligament of wrist joint (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Ulnar collateral ligament of wrist joint (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Ulnocapitate ligament (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Ulnocapitate ligament (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Ulnolunate ligament (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Ulnolunate ligament (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Ulnopisiform ligament (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Ulnotriquetral ligament (right)", "Ligament", "Right", "Wrist & hand", "ant"],
+["Ulnotriquetral ligament (left)", "Ligament", "Left", "Wrist & hand", "ant"],
+["Costotransverse ligament (right)", "Ligament", "Right", "Thorax & spine", "ant"],
+["Costotransverse ligament (left)", "Ligament", "Left", "Thorax & spine", "ant"],
+["Intertransverse ligaments (right)", "Ligament", "Right", "Thorax & spine", "ant"],
+["Intertransverse ligaments (left)", "Ligament", "Left", "Thorax & spine", "ant"],
+["Radiate ligament of head of rib (right)", "Ligament", "Right", "Thorax & spine", "ant"],
+["Radiate ligament of head of rib (left)", "Ligament", "Left", "Thorax & spine", "ant"],
+["Roots of brachial plexus (right)", "Nerve", "Right", "Brachial plexus", "ant"],
+["Roots of brachial plexus (left)", "Nerve", "Left", "Brachial plexus", "ant"],
+["Superior trunk of brachial plexus (right)", "Nerve", "Right", "Brachial plexus", "ant"],
+["Superior trunk of brachial plexus (left)", "Nerve", "Left", "Brachial plexus", "ant"],
+["Middle trunk of brachial plexus (right)", "Nerve", "Right", "Brachial plexus", "ant"],
+["Middle trunk of brachial plexus (left)", "Nerve", "Left", "Brachial plexus", "ant"],
+["Inferior trunk of brachial plexus (right)", "Nerve", "Right", "Brachial plexus", "ant"],
+["Inferior trunk of brachial plexus (left)", "Nerve", "Left", "Brachial plexus", "ant"],
+["Anterior division of superior trunk of brachial plexus (right)", "Nerve", "Right", "Brachial plexus", "ant"],
+["Anterior division of superior trunk of brachial plexus (left)", "Nerve", "Left", "Brachial plexus", "ant"],
+["Posterior division of superior trunk of brachial plexus (right)", "Nerve", "Right", "Brachial plexus", "ant"],
+["Posterior division of superior trunk of brachial plexus (left)", "Nerve", "Left", "Brachial plexus", "ant"],
+["Anterior division of middle trunk of brachial plexus (right)", "Nerve", "Right", "Brachial plexus", "ant"],
+["Anterior division of middle trunk of brachial plexus (left)", "Nerve", "Left", "Brachial plexus", "ant"],
+["Posterior division of middle trunk of brachial plexus (right)", "Nerve", "Right", "Brachial plexus", "ant"],
+["Posterior division of middle trunk of brachial plexus (left)", "Nerve", "Left", "Brachial plexus", "ant"],
+["Anterior division of inferior trunk of brachial plexus (right)", "Nerve", "Right", "Brachial plexus", "ant"],
+["Anterior division of inferior trunk of brachial plexus (left)", "Nerve", "Left", "Brachial plexus", "ant"],
+["Posterior division of inferior trunk of brachial plexus (right)", "Nerve", "Right", "Brachial plexus", "ant"],
+["Posterior division of inferior trunk of brachial plexus (left)", "Nerve", "Left", "Brachial plexus", "ant"],
+["Posterior cord of brachial plexus (right)", "Nerve", "Right", "Brachial plexus", "ant"],
+["Posterior cord of brachial plexus (left)", "Nerve", "Left", "Brachial plexus", "ant"],
+["Dorsal scapular nerve (right)", "Nerve", "Right", "Branches — shoulder & back", "post"],
+["Dorsal scapular nerve (left)", "Nerve", "Left", "Branches — shoulder & back", "post"],
+["Inferior subscapular nerve (right)", "Nerve", "Right", "Branches — shoulder & back", "ant"],
+["Inferior subscapular nerve (left)", "Nerve", "Left", "Branches — shoulder & back", "ant"],
+["Lateral pectoral nerve (right)", "Nerve", "Right", "Branches — shoulder & back", "ant"],
+["Lateral pectoral nerve (left)", "Nerve", "Left", "Branches — shoulder & back", "ant"],
+["Long thoracic nerve (right)", "Nerve", "Right", "Branches — shoulder & back", "antlat"],
+["Long thoracic nerve (left)", "Nerve", "Left", "Branches — shoulder & back", "antlat"],
+["Medial pectoral nerve (right)", "Nerve", "Right", "Branches — shoulder & back", "ant"],
+["Medial pectoral nerve (left)", "Nerve", "Left", "Branches — shoulder & back", "ant"],
+["Subclavian nerve (right)", "Nerve", "Right", "Branches — shoulder & back", "ant"],
+["Subclavian nerve (left)", "Nerve", "Left", "Branches — shoulder & back", "ant"],
+["Superior subscapular nerve (right)", "Nerve", "Right", "Branches — shoulder & back", "ant"],
+["Superior subscapular nerve (left)", "Nerve", "Left", "Branches — shoulder & back", "ant"],
+["Suprascapular nerve (right)", "Nerve", "Right", "Branches — shoulder & back", "ant"],
+["Suprascapular nerve (left)", "Nerve", "Left", "Branches — shoulder & back", "ant"],
+["Thoracodorsal nerve (right)", "Nerve", "Right", "Branches — shoulder & back", "post"],
+["Thoracodorsal nerve (left)", "Nerve", "Left", "Branches — shoulder & back", "post"],
+["Axillary nerve (right)", "Nerve", "Right", "Terminal branches", "postlat"],
+["Axillary nerve (left)", "Nerve", "Left", "Terminal branches", "postlat"],
+["Median nerve (right)", "Nerve", "Right", "Terminal branches", "ant"],
+["Median nerve (left)", "Nerve", "Left", "Terminal branches", "ant"],
+["Musculocutaneous nerve (right)", "Nerve", "Right", "Terminal branches", "ant"],
+["Musculocutaneous nerve (left)", "Nerve", "Left", "Terminal branches", "ant"],
+["Radial nerve (right)", "Nerve", "Right", "Terminal branches", "postlat"],
+["Radial nerve (left)", "Nerve", "Left", "Terminal branches", "postlat"],
+["Ulnar nerve (right)", "Nerve", "Right", "Terminal branches", "ant"],
+["Ulnar nerve (left)", "Nerve", "Left", "Terminal branches", "ant"],
+["Inferior lateral brachial cutaneous nerve (right)", "Nerve", "Right", "Cutaneous branches", "ant"],
+["Inferior lateral brachial cutaneous nerve (left)", "Nerve", "Left", "Cutaneous branches", "ant"],
+["Lateral antebrachial cutaneous nerve (right)", "Nerve", "Right", "Cutaneous branches", "ant"],
+["Lateral antebrachial cutaneous nerve (left)", "Nerve", "Left", "Cutaneous branches", "ant"],
+["Medial antebrachial cutaneous nerve (right)", "Nerve", "Right", "Cutaneous branches", "ant"],
+["Medial antebrachial cutaneous nerve (left)", "Nerve", "Left", "Cutaneous branches", "ant"],
+["Medial brachial cutaneous nerve (right)", "Nerve", "Right", "Cutaneous branches", "ant"],
+["Medial brachial cutaneous nerve (left)", "Nerve", "Left", "Cutaneous branches", "ant"],
+["Posterior antebrachial cutaneous nerve (right)", "Nerve", "Right", "Cutaneous branches", "post"],
+["Posterior antebrachial cutaneous nerve (left)", "Nerve", "Left", "Cutaneous branches", "post"],
+["Superior lateral brachial cutaneous nerve (right)", "Nerve", "Right", "Cutaneous branches", "ant"],
+["Superior lateral brachial cutaneous nerve (left)", "Nerve", "Left", "Cutaneous branches", "ant"],
+["Anterior interosseous nerve of forearm (right)", "Nerve", "Right", "Forearm & hand branches", "ant"],
+["Anterior interosseous nerve of forearm (left)", "Nerve", "Left", "Forearm & hand branches", "ant"],
+["Common palmar digital branches of median nerve (right)", "Nerve", "Right", "Forearm & hand branches", "ant"],
+["Common palmar digital branches of median nerve (left)", "Nerve", "Left", "Forearm & hand branches", "ant"],
+["Common palmar digital branches of ulnar nerve (right)", "Nerve", "Right", "Forearm & hand branches", "ant"],
+["Common palmar digital branches of ulnar nerve (left)", "Nerve", "Left", "Forearm & hand branches", "ant"],
+["(Communicating branch of median nerve with ulnar nerve) (right)", "Nerve", "Right", "Forearm & hand branches", "ant"],
+["(Communicating branch of median nerve with ulnar nerve) (left)", "Nerve", "Left", "Forearm & hand branches", "ant"],
+["Deep branch of radial nerve (right)", "Nerve", "Right", "Forearm & hand branches", "ant"],
+["Deep branch of radial nerve (left)", "Nerve", "Left", "Forearm & hand branches", "ant"],
+["Deep branch of ulnar nerve (right)", "Nerve", "Right", "Forearm & hand branches", "ant"],
+["Deep branch of ulnar nerve (left)", "Nerve", "Left", "Forearm & hand branches", "ant"],
+["Dorsal branch of ulnar nerve (right)", "Nerve", "Right", "Forearm & hand branches", "post"],
+["Dorsal branch of ulnar nerve (left)", "Nerve", "Left", "Forearm & hand branches", "post"],
+["Dorsal digital branches of radial nerve (right)", "Nerve", "Right", "Forearm & hand branches", "post"],
+["Dorsal digital branches of radial nerve (left)", "Nerve", "Left", "Forearm & hand branches", "post"],
+["Dorsal digital branches of ulnar nerve (right)", "Nerve", "Right", "Forearm & hand branches", "post"],
+["Dorsal digital branches of ulnar nerve (left)", "Nerve", "Left", "Forearm & hand branches", "post"],
+["Muscular branches of axillary nerve (right)", "Nerve", "Right", "Forearm & hand branches", "postlat"],
+["Muscular branches of axillary nerve (left)", "Nerve", "Left", "Forearm & hand branches", "postlat"],
+["Muscular branches of median nerve (right)", "Nerve", "Right", "Forearm & hand branches", "ant"],
+["Muscular branches of median nerve (left)", "Nerve", "Left", "Forearm & hand branches", "ant"],
+["Muscular branches of radial nerve (right)", "Nerve", "Right", "Forearm & hand branches", "ant"],
+["Muscular branches of radial nerve (left)", "Nerve", "Left", "Forearm & hand branches", "ant"],
+["Muscular branches of ulnar nerve (right)", "Nerve", "Right", "Forearm & hand branches", "ant"],
+["Muscular branches of ulnar nerve (left)", "Nerve", "Left", "Forearm & hand branches", "ant"],
+["Palmar branch of median nerve (right)", "Nerve", "Right", "Forearm & hand branches", "ant"],
+["Palmar branch of median nerve (left)", "Nerve", "Left", "Forearm & hand branches", "ant"],
+["Palmar branch of ulnar nerve (right)", "Nerve", "Right", "Forearm & hand branches", "ant"],
+["Palmar branch of ulnar nerve (left)", "Nerve", "Left", "Forearm & hand branches", "ant"],
+["Posterior interosseous nerve of forearm (right)", "Nerve", "Right", "Forearm & hand branches", "post"],
+["Posterior interosseous nerve of forearm (left)", "Nerve", "Left", "Forearm & hand branches", "post"],
+["Proper palmar digital branches of median nerve (right)", "Nerve", "Right", "Forearm & hand branches", "ant"],
+["Proper palmar digital branches of median nerve (left)", "Nerve", "Left", "Forearm & hand branches", "ant"],
+["Proper palmar digital branches of ulnar nerve (right)", "Nerve", "Right", "Forearm & hand branches", "ant"],
+["Proper palmar digital branches of ulnar nerve (left)", "Nerve", "Left", "Forearm & hand branches", "ant"],
+["Superficial branch of radial nerve (right)", "Nerve", "Right", "Forearm & hand branches", "postlat"],
+["Superficial branch of radial nerve (left)", "Nerve", "Left", "Forearm & hand branches", "postlat"],
+["Superficial branch of ulnar nerve (right)", "Nerve", "Right", "Forearm & hand branches", "ant"],
+["Superficial branch of ulnar nerve (left)", "Nerve", "Left", "Forearm & hand branches", "ant"],
+["Intercostal nerves (right)", "Nerve", "Right", "Thoracic wall", "ant"],
+["Intercostal nerves (left)", "Nerve", "Left", "Thoracic wall", "ant"],
+["(Deep branch of transverse cervical artery) (right)", "Artery", "Right", "Neck & shoulder", "ant"],
+["(Deep branch of transverse cervical artery) (left)", "Artery", "Left", "Neck & shoulder", "ant"],
+["Subclavian artery (right)", "Artery", "Right", "Neck & shoulder", "ant"],
+["Subclavian artery (left)", "Artery", "Left", "Neck & shoulder", "ant"],
+["(Superficial branch of transverse cervical artery) (right)", "Artery", "Right", "Neck & shoulder", "ant"],
+["(Superficial branch of transverse cervical artery) (left)", "Artery", "Left", "Neck & shoulder", "ant"],
+["Suprascapular artery (right)", "Artery", "Right", "Neck & shoulder", "ant"],
+["Suprascapular artery (left)", "Artery", "Left", "Neck & shoulder", "ant"],
+["Transverse cervical artery (right)", "Artery", "Right", "Neck & shoulder", "ant"],
+["Transverse cervical artery (left)", "Artery", "Left", "Neck & shoulder", "ant"],
+["Anterior circumflex humeral artery (right)", "Artery", "Right", "Axilla", "ant"],
+["Anterior circumflex humeral artery (left)", "Artery", "Left", "Axilla", "ant"],
+["Axillary artery (right)", "Artery", "Right", "Axilla", "ant"],
+["Axillary artery (left)", "Artery", "Left", "Axilla", "ant"],
+["Circumflex scapular artery (right)", "Artery", "Right", "Axilla", "ant"],
+["Circumflex scapular artery (left)", "Artery", "Left", "Axilla", "ant"],
+["Lateral thoracic artery (right)", "Artery", "Right", "Axilla", "ant"],
+["Lateral thoracic artery (left)", "Artery", "Left", "Axilla", "ant"],
+["Pectoral branches of thoraco-acromial artery (right)", "Artery", "Right", "Axilla", "ant"],
+["Pectoral branches of thoraco-acromial artery (left)", "Artery", "Left", "Axilla", "ant"],
+["Posterior circumflex humeral artery (right)", "Artery", "Right", "Axilla", "postlat"],
+["Posterior circumflex humeral artery (left)", "Artery", "Left", "Axilla", "postlat"],
+["Subscapular artery (right)", "Artery", "Right", "Axilla", "ant"],
+["Subscapular artery (left)", "Artery", "Left", "Axilla", "ant"],
+["Thoraco-acromial artery (right)", "Artery", "Right", "Axilla", "ant"],
+["Thoraco-acromial artery (left)", "Artery", "Left", "Axilla", "ant"],
+["Thoracodorsal artery (right)", "Artery", "Right", "Axilla", "post"],
+["Thoracodorsal artery (left)", "Artery", "Left", "Axilla", "post"],
+["Brachial artery (right)", "Artery", "Right", "Arm", "ant"],
+["Brachial artery (left)", "Artery", "Left", "Arm", "ant"],
+["Deep brachial artery (right)", "Artery", "Right", "Arm", "ant"],
+["Deep brachial artery (left)", "Artery", "Left", "Arm", "ant"],
+["Inferior ulnar collateral artery (right)", "Artery", "Right", "Arm", "ant"],
+["Inferior ulnar collateral artery (left)", "Artery", "Left", "Arm", "ant"],
+["Middle collateral artery (right)", "Artery", "Right", "Arm", "ant"],
+["Middle collateral artery (left)", "Artery", "Left", "Arm", "ant"],
+["Radial collateral artery (right)", "Artery", "Right", "Arm", "ant"],
+["Radial collateral artery (left)", "Artery", "Left", "Arm", "ant"],
+["Superior ulnar collateral artery (right)", "Artery", "Right", "Arm", "ant"],
+["Superior ulnar collateral artery (left)", "Artery", "Left", "Arm", "ant"],
+["Common interosseous artery (right)", "Artery", "Right", "Forearm", "ant"],
+["Common interosseous artery (left)", "Artery", "Left", "Forearm", "ant"],
+["Posterior interosseous artery (right)", "Artery", "Right", "Forearm", "post"],
+["Posterior interosseous artery (left)", "Artery", "Left", "Forearm", "post"],
+["Radial artery (right)", "Artery", "Right", "Forearm", "ant"],
+["Radial artery (left)", "Artery", "Left", "Forearm", "ant"],
+["Recurrent interosseous artery (right)", "Artery", "Right", "Forearm", "ant"],
+["Recurrent interosseous artery (left)", "Artery", "Left", "Forearm", "ant"],
+["Ulnar artery (right)", "Artery", "Right", "Forearm", "ant"],
+["Ulnar artery (left)", "Artery", "Left", "Forearm", "ant"],
+["(Ulnar recurrent artery) (right)", "Artery", "Right", "Forearm", "ant"],
+["(Ulnar recurrent artery) (left)", "Artery", "Left", "Forearm", "ant"],
+["Common palmar digital arteries (right)", "Artery", "Right", "Hand", "ant"],
+["Common palmar digital arteries (left)", "Artery", "Left", "Hand", "ant"],
+["Deep palmar arch (right)", "Artery", "Right", "Hand", "ant"],
+["Deep palmar arch (left)", "Artery", "Left", "Hand", "ant"],
+["Dorsal carpal branch of ulnar artery (right)", "Artery", "Right", "Hand", "post"],
+["Dorsal carpal branch of ulnar artery (left)", "Artery", "Left", "Hand", "post"],
+["Dorsal digital arteries of hand (right)", "Artery", "Right", "Hand", "post"],
+["Dorsal digital arteries of hand (left)", "Artery", "Left", "Hand", "post"],
+["Dorsal metacarpal arteries (right)", "Artery", "Right", "Hand", "post"],
+["Dorsal metacarpal arteries (left)", "Artery", "Left", "Hand", "post"],
+["Palmar carpal branch of radial artery (right)", "Artery", "Right", "Hand", "ant"],
+["Palmar carpal branch of radial artery (left)", "Artery", "Left", "Hand", "ant"],
+["Palmar metacarpal arteries (right)", "Artery", "Right", "Hand", "ant"],
+["Palmar metacarpal arteries (left)", "Artery", "Left", "Hand", "ant"],
+["Proper palmar digital arteries (right)", "Artery", "Right", "Hand", "ant"],
+["Proper palmar digital arteries (left)", "Artery", "Left", "Hand", "ant"],
+["Superficial palmar arch (right)", "Artery", "Right", "Hand", "ant"],
+["Superficial palmar arch (left)", "Artery", "Left", "Hand", "ant"],
+["First posterior intercostal artery (right)", "Artery", "Right", "Thoracic wall", "post"],
+["First posterior intercostal artery (left)", "Artery", "Left", "Thoracic wall", "post"],
+["Second posterior intercostal artery (right)", "Artery", "Right", "Thoracic wall", "post"],
+["Second posterior intercostal artery (left)", "Artery", "Left", "Thoracic wall", "post"],
+["Internal thoracic artery (right)", "Artery", "Right", "Thoracic wall", "ant"],
+["Internal thoracic artery (left)", "Artery", "Left", "Thoracic wall", "ant"],
+["Posterior intercostal arteries (right)", "Artery", "Right", "Thoracic wall", "post"],
+["Posterior intercostal arteries (left)", "Artery", "Left", "Thoracic wall", "post"],
+["Subcostal artery (right)", "Artery", "Right", "Thoracic wall", "ant"],
+["Subcostal artery (left)", "Artery", "Left", "Thoracic wall", "ant"],
+["Supreme intercostal artery (right)", "Artery", "Right", "Thoracic wall", "ant"],
+["Supreme intercostal artery (left)", "Artery", "Left", "Thoracic wall", "ant"],
+["External jugular vein (right)", "Vein", "Right", "Neck & shoulder", "ant"],
+["External jugular vein (left)", "Vein", "Left", "Neck & shoulder", "ant"],
+["Subclavian vein (right)", "Vein", "Right", "Neck & shoulder", "ant"],
+["Subclavian vein (left)", "Vein", "Left", "Neck & shoulder", "ant"],
+["Suprascapular vein (right)", "Vein", "Right", "Neck & shoulder", "ant"],
+["Suprascapular vein (left)", "Vein", "Left", "Neck & shoulder", "ant"],
+["Anterior circumflex humeral vein (right)", "Vein", "Right", "Axilla", "ant"],
+["Anterior circumflex humeral vein (left)", "Vein", "Left", "Axilla", "ant"],
+["Axillary vein (right)", "Vein", "Right", "Axilla", "ant"],
+["Axillary vein (left)", "Vein", "Left", "Axilla", "ant"],
+["Circumflex scapular vein (right)", "Vein", "Right", "Axilla", "ant"],
+["Circumflex scapular vein (left)", "Vein", "Left", "Axilla", "ant"],
+["Lateral thoracic vein (right)", "Vein", "Right", "Axilla", "ant"],
+["Lateral thoracic vein (left)", "Vein", "Left", "Axilla", "ant"],
+["Posterior circumflex humeral vein (right)", "Vein", "Right", "Axilla", "postlat"],
+["Posterior circumflex humeral vein (left)", "Vein", "Left", "Axilla", "postlat"],
+["Subscapular vein (right)", "Vein", "Right", "Axilla", "ant"],
+["Subscapular vein (left)", "Vein", "Left", "Axilla", "ant"],
+["Thoracodorsal vein (right)", "Vein", "Right", "Axilla", "post"],
+["Thoracodorsal vein (left)", "Vein", "Left", "Axilla", "post"],
+["Basilic vein (right)", "Vein", "Right", "Superficial", "ant"],
+["Basilic vein (left)", "Vein", "Left", "Superficial", "ant"],
+["Cephalic vein (right)", "Vein", "Right", "Superficial", "ant"],
+["Cephalic vein (left)", "Vein", "Left", "Superficial", "ant"],
+["Median antebrachial vein (right)", "Vein", "Right", "Superficial", "ant"],
+["Median antebrachial vein (left)", "Vein", "Left", "Superficial", "ant"],
+["Median cubital vein (right)", "Vein", "Right", "Superficial", "ant"],
+["Median cubital vein (left)", "Vein", "Left", "Superficial", "ant"],
+["Brachial veins (right)", "Vein", "Right", "Deep", "ant"],
+["Brachial veins (left)", "Vein", "Left", "Deep", "ant"],
+["Radial veins (right)", "Vein", "Right", "Deep", "ant"],
+["Radial veins (left)", "Vein", "Left", "Deep", "ant"],
+["Ulnar veins (right)", "Vein", "Right", "Deep", "ant"],
+["Ulnar veins (left)", "Vein", "Left", "Deep", "ant"],
+["Deep venous palmar arch (right)", "Vein", "Right", "Hand", "ant"],
+["Deep venous palmar arch (left)", "Vein", "Left", "Hand", "ant"],
+["Dorsal digital veins of hand (right)", "Vein", "Right", "Hand", "post"],
+["Dorsal digital veins of hand (left)", "Vein", "Left", "Hand", "post"],
+["Palmar digital veins (right)", "Vein", "Right", "Hand", "ant"],
+["Palmar digital veins (left)", "Vein", "Left", "Hand", "ant"],
+["Superficial venous palmar arch (right)", "Vein", "Right", "Hand", "ant"],
+["Superficial venous palmar arch (left)", "Vein", "Left", "Hand", "ant"],
+["Internal thoracic veins (right)", "Vein", "Right", "Thoracic wall", "ant"],
+["Internal thoracic veins (left)", "Vein", "Left", "Thoracic wall", "ant"],
+];
+/* Catalogue: every leaf mesh of the bilateral GLB model, one structure each.
+   [exact model name, system, side, region, camera view]. The older ROWS
+   table above is kept as the knowledge base (clues, aliases, study facts)
+   and matched to catalogue entries by anatomical name. */
+function keyName(t){
+  return t.toLowerCase().replace(/[()]/g,' ')
+    .replace(/\b(muscles?|bone)\b/g,' ')
+    .replace(/\bof (the )?(hand|forearm)\b/g,' ')
+    .replace(/[^a-z0-9\s]/g,' ').replace(/s\b/g,'').replace(/\s+/g,' ').trim();
+}
+var KNOW={};
+ROWS.forEach(function(r){KNOW[keyName(r[1])]=r;KNOW[keyName(r[1]).replace(/ /g,'')]=r;});
+function knowledgeFor(base){
+  var k=keyName(base);
+  if(KNOW[k])return{row:KNOW[k],exact:true};
+  if(KNOW[k.replace(/ /g,'')])return{row:KNOW[k.replace(/ /g,'')],exact:true};
+  var best=null;
+  for(var key in KNOW){
+    if(key.length>=5&&(' '+k+' ').indexOf(' '+key+' ')>-1){
+      if(!best||key.length>best.length)best=key;
+    }
+  }
+  return best?{row:KNOW[best],exact:false}:null;
+}
+var GROUPED=/^(roots of brachial plexus|intercostal|lumbrical|dorsal interossei|palmar interossei|common palmar digital|proper palmar digital|dorsal digital|palmar digital|dorsal metacarpal|palmar metacarpal|external intercostal|internal intercostal|innermost intercostal|posterior intercostal)/i;
+var FINGERS={first:'thumb',second:'index finger',third:'middle finger',fourth:'ring finger',fifth:'little finger'};
+function aliasesFor(base,side,know){
+  var out=[base];
+  var clean=base.replace(/^\(|\)$/g,'');
+  if(clean!==base)out.push(clean);
+  var noMuscle=clean.replace(/\s+muscle$/i,'').replace(/\s+bone$/i,'');
+  if(noMuscle!==clean)out.push(noMuscle);
+  var m=clean.match(/^(?:.*\b(?:head|part) of )(.+)$/i);
+  if(m)out.push(m[1].replace(/\s+muscle$/i,'')); /* parent muscle name */
+  var f=clean.match(/^(.*) of (first|second|third|fourth|fifth) finger of hand$/i);
+  if(f)out.push(f[1]+' of '+FINGERS[f[2].toLowerCase()]);
+  var v=clean.match(/^vertebra ([ct]\d+)$/i);
+  if(v)out.push(v[1],v[1]+' vertebra');
+  if(side!=='Midline'){
+    out.push(side+' '+clean,clean+' '+side.toLowerCase());
+  }
+  if(know){
+    out.push(know.row[1]);
+    (know.row[5]||[]).forEach(function(a){out.push(a);});
+  }
+  return out;
+}
+function genericClue(s){
+  var where=s.side==='Midline'?'midline':s.side.toLowerCase()+' side';
+  var what={Bone:'Bone',Muscle:'Muscle',Joint:'Joint structure',Ligament:'Ligament',
+            Nerve:'Nerve',Artery:'Artery',Vein:'Vein'}[s.cat];
+  var txt=what+' of the '+s.region.toLowerCase()+' ('+where+'). Follow the gold trace to read its course and relations.';
+  if(s.grouped)txt+=' Grouped as one object in the source model.';
+  return txt;
+}
+var STRUCTURES=CATALOG.map(function(r,i){
+  var name=r[0],side=r[2];
+  var base=name.replace(/ \((right|left)\)$/,'');
+  var know=knowledgeFor(base);
+  var s={id:'s'+i,name:name,base:base,cat:r[1],side:side,region:r[3],view:r[4],
+         aliases:aliasesFor(base,side,know),meshIds:['s'+i],meshes:[],
+         focus:null,radius:0.1,grouped:GROUPED.test(base),
+         knowId:know?know.row[0]:null,partOf:null};
+  if(know&&know.exact)s.clue=know.row[6];
+  else if(know){
+    var m=base.match(/\b(head|part|branches|branch) of (.+)$/i);
+    s.partOf=know.row[1];
+    s.clue=(m?(m[1].toLowerCase().indexOf('branch')===0?'Branch':'Part')+' of '+know.row[1].toLowerCase()+'. ':'')+know.row[6];
+  }else s.clue=genericClue(s);
+  return s;
+});
+var BY_ID={};
+STRUCTURES.forEach(function(s){BY_ID[s.id]=s;});
+function catStructures(cat){return STRUCTURES.filter(function(s){return s.cat===cat;});}
+function pluralOf(cat){for(var i=0;i<CATS.length;i++)if(CATS[i].cat===cat)return CATS[i].plural;return cat+'s';}
+
+/* ============================== SCENE ============================== */
+var $=function(id){return document.getElementById(id);};
+var container=$('scene');
+var scene=new THREE.Scene();
+var camera=new THREE.PerspectiveCamera(40,1,0.02,60);
+camera.position.set(0.35,0.12,1.9);
+var renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate=false;
+if('outputColorSpace' in renderer)renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.06;
+container.appendChild(renderer.domElement);
+try{
+  var gl=renderer.getContext();
+  var dbg=gl.getExtension('WEBGL_debug_renderer_info');
+  var rname=(dbg?String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)):'')+
+    ' '+String(gl.getParameter(gl.RENDERER)||'');
+  if(/swiftshader|llvmpipe|software/i.test(rname)){
+    renderer.setPixelRatio(1);
+    renderer.shadowMap.enabled=false;
+  }
+}catch(e){}
+
+var controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true; controls.dampingFactor=0.07; controls.rotateSpeed=0.85;
+controls.minDistance=0.1; controls.maxDistance=5;
+controls.target.set(0,0,0);
+
+var hemi=new THREE.HemisphereLight(0xdfe8f5,0x3a2a1e,0.55); scene.add(hemi);
+var key=new THREE.DirectionalLight(0xffffff,2.65); key.position.set(2.2,3,3);
+key.castShadow=true;
+key.shadow.mapSize.set(1024,1024);
+key.shadow.camera.left=-1.15; key.shadow.camera.right=1.15;
+key.shadow.camera.top=1.15; key.shadow.camera.bottom=-1.15;
+key.shadow.camera.near=0.5; key.shadow.camera.far=9;
+key.shadow.bias=-0.0002; key.shadow.normalBias=0.015;
+scene.add(key);
+var fill=new THREE.DirectionalLight(0xbcd6ff,0.55); fill.position.set(-3,0.8,2.2); scene.add(fill);
+var rim=new THREE.DirectionalLight(0xffe0b3,1.7); rim.position.set(-1.6,2.2,-3); scene.add(rim);
+/* No PMREM environment: generating one blocks startup on modest phones,
+   and the hemisphere/key/fill/rim rig already models the tissue. */
+
+var limb=new THREE.Group(); scene.add(limb);
+var allMeshes=[],meshById={};
+var modelLoaded=false;
+var CAT_COLORS={
+  Bone:{base:0xead9b8,muted:0xb3a37f,rough:0.58,env:0.35},
+  Muscle:{base:0x9c3524,muted:0x653026,rough:0.5,env:0.45},
+  Joint:{base:0xa9c6d2,muted:0x6d858f,rough:0.36,env:0.5},
+  Ligament:{base:0xe0cfa6,muted:0xa69572,rough:0.55,env:0.4},
+  Nerve:{base:0xf0c94f,muted:0xa8893c,rough:0.4,env:0.5},
+  Artery:{base:0xc23a2a,muted:0x7d3a30,rough:0.34,env:0.55},
+  Vein:{base:0x3f7fbf,muted:0x3d5a76,rough:0.32,env:0.55}
+};
+function shade(hex,amt){var c=new THREE.Color(hex);c.offsetHSL(0,0,amt);return c;}
+
+/* bright traced outline: back-face shell pushed out along normals, drawn
+   through overlying tissue so the whole course stays readable */
+var outlineMat=new THREE.MeshBasicMaterial({
+  color:0xfff0b3,side:THREE.BackSide,transparent:true,opacity:0.95,depthTest:false,depthWrite:false});
+outlineMat.onBeforeCompile=function(shader){
+  shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\n transformed += normal * 0.0042;');
+};
+function outlineFor(mesh){
+  if(!mesh.userData.outline){
+    var o=new THREE.Mesh(mesh.geometry,outlineMat);
+    o.renderOrder=5;o.visible=false;o.frustumCulled=false;
+    mesh.add(o);mesh.userData.outline=o;
+  }
+  return mesh.userData.outline;
+}
+
+/* Build from the bilateral GLB: 683 separately named leaf meshes, kept as
+   individual objects. Quantized geometry is baked to world coordinates so
+   highlight outlines, raycasting and framing all work in one space. */
+var BY_NAME={};
+/* GLTFLoader sanitizes node names (spaces to underscores, punctuation
+   stripped), so catalogue names are keyed the same way. */
+STRUCTURES.forEach(function(s){
+  BY_NAME[THREE.PropertyBinding.sanitizeNodeName(s.name)]=s;
+});
+function buildFromGLTF(gltf){
+  gltf.scene.updateMatrixWorld(true);
+  var leaves=[];
+  gltf.scene.traverse(function(o){if(o.isMesh)leaves.push(o);});
+  leaves.forEach(function(src,idx){
+    var st=BY_NAME[src.name];
+    if(!st){if(window.console)console.warn('Unmatched model mesh',src.name);return;}
+    var geo=src.geometry;
+    var posAttr=geo.getAttribute('position');
+    if(!(posAttr.array instanceof Float32Array)){
+      var f=new Float32Array(posAttr.count*3);
+      for(var i=0;i<posAttr.count*3;i++)f[i]=posAttr.array[i];
+      geo.setAttribute('position',new THREE.BufferAttribute(f,3));
+    }
+    geo.applyMatrix4(src.matrixWorld);
+    geo.computeBoundingBox();
+    var cc=CAT_COLORS[st.cat]||CAT_COLORS.Muscle;
+    var vary=((idx*37)%11-5)*0.008;
+    var material=new THREE.MeshStandardMaterial({
+      color:shade(cc.base,vary),roughness:cc.rough,metalness:0,
+      envMapIntensity:cc.env,
+      side:(st.cat==='Ligament'||st.cat==='Joint')?THREE.DoubleSide:THREE.FrontSide,
+      transparent:true,opacity:1});
+    var mesh=new THREE.Mesh(geo,material);
+    mesh.castShadow=(st.cat==='Muscle'||st.cat==='Bone');
+    mesh.receiveShadow=true;
+    var bb=geo.boundingBox;
+    var center=bb.getCenter(new THREE.Vector3());
+    var dims=[bb.max.x-bb.min.x,bb.max.y-bb.min.y,bb.max.z-bb.min.z];
+    /* anchor: a real surface point near the centre, for the label leader */
+    var pa=geo.getAttribute('position'),anchor=center.clone(),best=1e18;
+    var arr=pa.array;
+    var stride=Math.max(1,Math.floor(pa.count/400));
+    for(var j=0;j<pa.count;j+=stride){
+      var dx=arr[j*3]-center.x,dy=arr[j*3+1]-center.y,dz=arr[j*3+2]-center.z;
+      var d2=dx*dx+dy*dy+dz*dz;
+      if(d2<best){best=d2;anchor.set(arr[j*3],arr[j*3+1],arr[j*3+2]);}
+    }
+    geo.boundingSphere=new THREE.Sphere(center.clone(),
+      Math.sqrt(dims[0]*dims[0]+dims[1]*dims[1]+dims[2]*dims[2])/2);
+    mesh.userData={sid:st.id,cat:st.cat,
+      baseColor:shade(cc.base,vary),mutedColor:shade(cc.muted,vary),
+      center:center,radius:geo.boundingSphere.radius,
+      targetOpacity:1,outline:null};
+    mesh.renderOrder=1;
+    limb.add(mesh);allMeshes.push(mesh);
+    st.meshes=[mesh];
+    st.focus=center.clone();
+    st.anchor=anchor;
+    st.dims=dims;
+    st.radius=Math.sqrt(dims[0]*dims[0]+dims[1]*dims[1]+dims[2]*dims[2])/2;
+  });
+  STRUCTURES.forEach(function(st){
+    if(!st.meshes.length){
+      st.focus=new THREE.Vector3();st.anchor=st.focus.clone();
+      st.radius=0.1;st.dims=[0.1,0.1,0.1];
+      if(window.console)console.warn('No mesh for structure',st.name);
+    }
+  });
+  modelLoaded=true;
+}
+
+/* highlight ring + dot */
+var ring=new THREE.Mesh(new THREE.TorusGeometry(1,0.02,10,56),
+  new THREE.MeshBasicMaterial({color:0xfbbf24,transparent:true,opacity:0.95,depthTest:false}));
+ring.renderOrder=20;ring.visible=false;scene.add(ring);
+var dot=new THREE.Mesh(new THREE.SphereGeometry(0.005,16,12),
+  new THREE.MeshBasicMaterial({color:0xfbbf24,depthTest:false}));
+dot.renderOrder=21;dot.visible=false;scene.add(dot);
+
+var GOLD=new THREE.Color(0xf2a007);
+var current=null;
+
+/* Atlas layers: each system is show / fade / hide. Selecting a structure
+   applies its category's default isolation (bones = skeleton only, etc.);
+   the layers panel lets the user bring context back. The highlighted
+   structure itself is never hidden. */
+var SYSTEMS=[
+  {cat:'Bone',plural:'Bones',color:'#e8dcc3'},
+  {cat:'Muscle',plural:'Muscles',color:'#b3402f'},
+  {cat:'Joint',plural:'Joints',color:'#9db8c4'},
+  {cat:'Ligament',plural:'Ligaments',color:'#d9c9a3'},
+  {cat:'Nerve',plural:'Nerves',color:'#f2c14e'},
+  {cat:'Artery',plural:'Arteries',color:'#c0392b'},
+  {cat:'Vein',plural:'Veins',color:'#3b82c4'}
+];
+function layerSet(bone,muscle,joint,lig,nerve,art,vein){
+  return {Bone:bone,Muscle:muscle,Joint:joint,Ligament:lig,Nerve:nerve,Artery:art,Vein:vein};
+}
+function defaultLayers(cat){
+  switch(cat){
+    case 'Bone':     return layerSet('show','hide','hide','hide','hide','hide','hide'); /* skeleton */
+    case 'Muscle':   return layerSet('fade','show','hide','hide','hide','hide','hide');
+    case 'Joint':    return layerSet('show','hide','show','fade','hide','hide','hide');
+    case 'Ligament': return layerSet('show','hide','hide','show','hide','hide','hide');
+    case 'Nerve':    return layerSet('fade','hide','hide','hide','show','hide','hide');
+    case 'Artery':   return layerSet('fade','hide','hide','hide','hide','show','hide');
+    case 'Vein':     return layerSet('fade','hide','hide','hide','hide','hide','show');
+    default:         return layerSet('show','show','show','show','show','show','show');
+  }
+}
+var layerState=defaultLayers(null);
+var isolateSelected=false;
+function syncLayerUI(){
+  document.querySelectorAll('#layersRows button[data-cat]').forEach(function(b){
+    b.setAttribute('aria-pressed',layerState[b.getAttribute('data-cat')]===b.getAttribute('data-state'));
+  });
+  $('isolateBtn').setAttribute('aria-pressed',isolateSelected);
+  $('lpIsolateBtn').setAttribute('aria-pressed',isolateSelected);
+}
+function applyDefaultLayers(s){
+  layerState=s?defaultLayers(s.cat):defaultLayers(null);
+  isolateSelected=false;
+  syncLayerUI();
+}
+function buildLayersPanel(){
+  var wrap=$('layersRows');wrap.innerHTML='';
+  SYSTEMS.forEach(function(sys){
+    var row=document.createElement('div');row.className='lp-row';
+    var name=document.createElement('span');name.className='lp-name';
+    name.innerHTML='<i class="dot" style="background:'+sys.color+'"></i>'+sys.plural;
+    row.appendChild(name);
+    var seg=document.createElement('span');seg.className='lp-seg';
+    seg.setAttribute('role','group');seg.setAttribute('aria-label',sys.plural+' layer');
+    ['show','fade','hide'].forEach(function(state){
+      var b=document.createElement('button');b.type='button';b.textContent=state;
+      b.setAttribute('data-cat',sys.cat);b.setAttribute('data-state',state);
+      b.setAttribute('aria-pressed',layerState[sys.cat]===state);
+      b.setAttribute('aria-label',sys.plural+': '+state);
+      b.addEventListener('click',function(){
+        layerState[sys.cat]=state;
+        isolateSelected=false; /* bringing a system back ends isolation */
+        syncLayerUI();sndClick();setHighlight(current);
+      });
+      seg.appendChild(b);
+    });
+    row.appendChild(seg);
+    wrap.appendChild(row);
+  });
+}
+function contextOpacity(hlCat,cat){
+  if(!hlCat)return 1;
+  if(isolateSelected)return 0;
+  var st=layerState[cat]||'show';
+  if(st==='hide')return 0;
+  if(st==='fade')return cat==='Bone'?0.13:(cat==='Muscle'?0.09:0.2);
+  return 1;
+}
+function setHighlight(s){
+  current=s;
+  var hlIds={};
+  if(s)s.meshIds.forEach(function(id){hlIds[id]=true;});
+  var light=document.body.getAttribute('data-theme')==='light';
+  allMeshes.forEach(function(m){
+    var on=!!(s&&m.userData.sid&&hlIds[m.userData.sid]);
+    var op=on?1:contextOpacity(s?s.cat:null,m.userData.cat);
+    if(light&&op>0&&op<1)op=Math.min(0.42,op+0.18);
+    m.userData.targetOpacity=op;
+    if(op===0){m.visible=false;m.material.opacity=0;} /* removed, not faded */
+    else m.visible=true;
+    m.material.transparent=op<0.99||on; /* highlighted stays after its outline shell */
+    if(on)m.material.color.copy(GOLD);
+    else if(s&&layerState[m.userData.cat]==='fade'&&!isolateSelected)
+      m.material.color.copy(m.userData.mutedColor);
+    else{
+      m.material.color.copy(m.userData.baseColor);
+      if(s&&m.userData.cat===s.cat){
+        var dim=(s.cat==='Bone')?0.9:((s.cat==='Joint'||s.cat==='Ligament')?0.72:0.45);
+        m.material.color.multiplyScalar(dim);
+      }
+    }
+    if(light&&!on)m.material.color.multiplyScalar(m.userData.cat==='Bone'?0.58:0.8);
+    m.material.emissive.setHex(on?0x9a6200:0x000000);
+    m.material.emissiveIntensity=on?0.75:0;
+    m.renderOrder=on?6:(op<0.99?4:1);
+    m.castShadow=(m.userData.cat==='Muscle'||m.userData.cat==='Bone')&&op>0.5;
+    if(on)outlineFor(m).visible=true;
+    else if(m.userData.outline)m.userData.outline.visible=false;
+  });
+  renderer.shadowMap.needsUpdate=true;
+  if(s&&s.focus){
+    ring.visible=dot.visible=true;
+    ring.position.copy(s.focus);dot.position.copy(s.focus);
+    var rs=Math.max(0.016,Math.min(s.radius*0.38,0.11));
+    dot.scale.setScalar(Math.max(0.5,Math.min(1.6,rs/0.06)));
+    ring.userData.baseScale=rs;ring.scale.set(rs,rs,rs);
+  }else ring.visible=dot.visible=false;
+}
+
+/* ---------- atlas name label with leader line ---------- */
+var labelsOn=true,labelVisible=false;
+var labelEl=$('structLabel'),leaderSvg=$('leaderSvg');
+function hideLabel(clear){
+  labelVisible=false;
+  labelEl.style.display='none';
+  leaderSvg.style.display='none';
+  if(clear)labelEl.textContent='';
+}
+function showLabelFor(s){
+  if(!s||!labelsOn){hideLabel(false);return;}
+  labelEl.textContent=s.name;
+  labelVisible=true;
+  labelEl.style.display='block';
+  updateLabelPosition();
+}
+function updateLabelPosition(){
+  if(!labelVisible||!current)return;
+  var w=container.clientWidth||1,h=container.clientHeight||1;
+  var v=(current.anchor||current.focus).clone().project(camera);
+  if(v.z>1||v.z<-1){labelEl.style.visibility='hidden';leaderSvg.style.display='none';return;}
+  labelEl.style.visibility='';
+  leaderSvg.style.display='block';
+  var px=(v.x*0.5+0.5)*w,py=(-v.y*0.5+0.5)*h;
+  var lw=labelEl.offsetWidth,lh=labelEl.offsetHeight;
+  var x=px+18;
+  if(x+lw>w-8)x=px-lw-18;
+  x=Math.max(8,Math.min(x,Math.max(8,w-lw-8)));
+  var y=py-lh-18;
+  if(y<8)y=py+18;
+  y=Math.max(8,Math.min(y,Math.max(8,h-lh-8)));
+  labelEl.style.left=x+'px';labelEl.style.top=y+'px';
+  leaderSvg.setAttribute('viewBox','0 0 '+w+' '+h);
+  var line=$('leaderLine'),dotEl=$('leaderDot');
+  line.setAttribute('x1',px);line.setAttribute('y1',py);
+  line.setAttribute('x2',x>px?x:x+lw);line.setAttribute('y2',y+lh/2);
+  dotEl.setAttribute('cx',px);dotEl.setAttribute('cy',py);
+}
+
+/* ---------- camera flight, framed on the whole highlighted structure ---------- */
+var flight=null;
+var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function flyTo(targetPos,targetLook,dur){
+  var fromDir=camera.position.clone().sub(controls.target);
+  var toDir=targetPos.clone().sub(targetLook);
+  var angle=fromDir.angleTo(toDir);
+  var dist=camera.position.distanceTo(targetPos);
+  flight={t:0,dur:reduced?0.01:(dur||Math.min(1.6,0.75+angle*0.45+dist*0.12)),
+    fromT:controls.target.clone(),toT:targetLook.clone(),
+    fromDir:fromDir.clone().normalize(),
+    fromR:fromDir.length(),toR:toDir.length(),
+    q:new THREE.Quaternion().setFromUnitVectors(fromDir.clone().normalize(),toDir.clone().normalize())};
+}
+function dirFor(s){
+  var sign=s.side==='Right'?-1:(s.side==='Left'?1:0.35);
+  var v={
+    ant:[sign*0.22,0.1,1], post:[sign*0.22,0.1,-1],
+    lat:[sign||1,0.08,0.32], antlat:[sign*0.62,0.1,0.85],
+    postlat:[sign*0.62,0.1,-0.85]
+  }[s.view]||[sign*0.22,0.1,1];
+  return new THREE.Vector3(v[0],v[1],v[2]).normalize();
+}
+function fitDistance(dims,dir){
+  var vfov=camera.fov*Math.PI/180;
+  var tanV=Math.tan(vfov/2);
+  var tanH=tanV*Math.max(camera.aspect,0.4);
+  /* projected half-extents of the bounding box for this view direction */
+  var halfH=dims[1]/2+Math.abs(dir.y)*Math.max(dims[0],dims[2])/2;
+  var halfW=(Math.abs(dir.z)*dims[0]+Math.abs(dir.x)*dims[2])/2+0.012;
+  var dist=Math.max(halfH/tanV,halfW/tanH)*1.38+0.03;
+  return Math.min(3.2,Math.max(0.34,dist));
+}
+function flyToStructure(s,instant){
+  var dir=dirFor(s);
+  var pos=s.focus.clone().add(dir.multiplyScalar(fitDistance(s.dims,dir)));
+  if(instant){flight=null;camera.position.copy(pos);controls.target.copy(s.focus);}
+  else flyTo(pos,s.focus.clone());
+}
+function flyOverview(){
+  var dir=new THREE.Vector3(0.3,0.12,1).normalize();
+  var center=new THREE.Vector3(0,0,0);
+  flyTo(center.clone().add(dir.multiplyScalar(fitDistance([0.67,0.88,0.26],dir))),center,1.1);
+}
+renderer.domElement.addEventListener('pointerdown',function(){flight=null;});
+
+/* ============================== SOUND ============================== */
+var soundOn=true,audioCtx=null;
+function tone(freq,start,dur,type,vol){
+  if(!soundOn)return;
+  try{
+    if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended')audioCtx.resume();
+    var t=audioCtx.currentTime+start;
+    var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type=type||'sine';o.frequency.value=freq;
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(vol||0.16,t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+dur+0.05);
+  }catch(e){}
+}
+function sndCorrect(){tone(880,0,0.16);tone(1318,0.11,0.24);}
+function sndWrong(){tone(196,0,0.28,'triangle',0.14);tone(147,0.05,0.3,'triangle',0.1);}
+function sndClick(){tone(660,0,0.07,'sine',0.07);}
+function sndFanfare(){[659,784,988,1318].forEach(function(f,i){tone(f,i*0.12,0.3);});}
+
+/* ============================== ANSWER CHECKING ============================== */
+function normalize(s){
+  return s.toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim()
+    .replace(/\b(muscle|muscles|nerve|vein|veins|artery|arteries|bone|bones|ligament|joint|of|the)\b/g,'')
+    .replace(/\s+/g,' ').trim().replace(/s\b/g,'');
+}
+function levenshtein(a,b){
+  var m=a.length,n=b.length,d=[],i,j;
+  for(i=0;i<=m;i++)d[i]=[i];
+  for(j=0;j<=n;j++)d[0][j]=j;
+  for(i=1;i<=m;i++)for(j=1;j<=n;j++)
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return d[m][n];
+}
+function checkAnswer(input,s){
+  var got=normalize(input);
+  if(!got)return{ok:false,exact:false,empty:true};
+  /* a stated system must match: "radial nerve" is not the radial artery */
+  var catWords=['nerve','artery','vein','muscle','bone','ligament','joint'];
+  var allowed={};allowed[s.cat.toLowerCase()]=true;
+  catWords.forEach(function(w){
+    if(new RegExp('\\b'+w+'s?\\b').test(s.base.toLowerCase()))allowed[w]=true;
+  });
+  var stated=input.toLowerCase().match(/\b(nerve|artery|vein|muscle|bone|ligament|joint)s?\b/g)||[];
+  for(var k=0;k<stated.length;k++){
+    if(!allowed[stated[k].replace(/s$/,'')])return{ok:false,exact:false,close:false};
+  }
+  var forms=[s.name].concat(s.aliases||[]);
+  var best=1e9,gotDigits=(got.match(/\d+/g)||[]).join(',');
+  for(var i=0;i<forms.length;i++){
+    var want=normalize(forms[i]);
+    if(got===want)return{ok:true,exact:true};
+    /* numbered structures (Vertebra T6) need the number exactly right */
+    var wantDigits=(want.match(/\d+/g)||[]).join(',');
+    if(wantDigits&&wantDigits!==gotDigits)continue;
+    best=Math.min(best,levenshtein(got,want));
+  }
+  var len=normalize(s.name).replace(/\s/g,'').length;
+  var tol=len<=6?1:2;
+  if(best<=tol)return{ok:true,exact:false};
+  return{ok:false,exact:false,close:best<=tol+1&&got[0]===normalize(s.name)[0]};
+}
+
+/* ============================== NAVIGATION ============================== */
+var route={page:'home'};
+var mode='study',quizCat='all',studyStruct=null;
+var pendingAction=null; /* run once the model finishes loading */
+
+function showPage(page){
+  ['homePage','catPage','modelPage'].forEach(function(id){
+    $(id).classList.toggle('active',id===page+'Page');
+  });
+  $('backBtn').classList.toggle('show',page!=='home');
+  if(page==='model')requestAnimationFrame(resize);
+}
+function setTitle(html){$('topTitle').innerHTML=html;}
+function navigate(r,push){
+  route=r;
+  if(push!==false){
+    try{history.pushState(r,'');}catch(e){}
+  }
+  render(r);
+}
+function render(r){
+  clearTimeout(advanceTimer);
+  if(r.page!=='model')hideLabel(true);
+  if(r.page==='home'){
+    showPage('home');
+    setTitle('Upper limb <span>anatomy</span>');
+  }else if(r.page==='cat'){
+    showPage('cat');
+    setTitle(pluralOf(r.cat));
+    catSide='All';
+    buildCatPage(r.cat);
+    var sc=$('catPage').querySelector('.scroll');if(sc)sc.scrollTop=0;
+  }else if(r.page==='model'){
+    showPage('model');
+    if(r.mode==='quiz'){
+      mode='quiz';quizCat=r.cat;
+      setTitle((r.cat==='all'?'All structures':pluralOf(r.cat))+' <span>quiz</span>');
+      if(modelLoaded)startRound();
+      else pendingAction=startRound;
+    }else{
+      mode='study';
+      var s=BY_ID[r.sid];
+      setTitle(pluralOf(s.cat)+' <span>study</span>');
+      if(modelLoaded)showStudy(s,true);
+      else pendingAction=function(){showStudy(s,true);};
+    }
+  }
+}
+window.addEventListener('popstate',function(e){
+  render(e.state&&e.state.page?e.state:{page:'home'});
+});
+$('backBtn').addEventListener('click',function(){
+  sndClick();
+  if(route.page==='model'&&mode==='study'&&studyStruct){
+    navigate({page:'cat',cat:studyStruct.cat});
+  }else if(route.page==='model'&&quizCat!=='all'){
+    navigate({page:'cat',cat:quizCat});
+  }else{
+    navigate({page:'home'});
+  }
+});
+
+/* ============================== SELECTION PAGES ============================== */
+function buildHome(){
+  var list=$('catList');list.innerHTML='';
+  var all=document.createElement('button');
+  all.className='cat-row all';all.type='button';
+  all.innerHTML='<span><span class="cat-name">All structures</span><br>'+
+    '<span class="cat-sub">Mixed quiz across every system, both sides</span></span>'+
+    '<span class="cat-count"><b>'+STRUCTURES.length+'</b>structures</span><span class="arrow">\u2192</span>';
+  all.addEventListener('click',function(){sndClick();navigate({page:'model',mode:'quiz',cat:'all'});});
+  list.appendChild(all);
+  CATS.forEach(function(c){
+    var n=catStructures(c.cat).length;
+    var b=document.createElement('button');
+    b.className='cat-row';b.type='button';
+    b.innerHTML='<span class="cat-name">'+c.plural+'</span>'+
+      '<span class="cat-sub">'+c.sub+'</span>'+
+      '<span class="cat-count"><b>'+n+'</b>structures</span><span class="arrow">\u2192</span>';
+    b.addEventListener('click',function(){sndClick();navigate({page:'cat',cat:c.cat});});
+    list.appendChild(b);
+  });
+}
+function structRow(s,showCat){
+  var b=document.createElement('button');
+  b.className='struct-row';b.type='button';
+  b.innerHTML='<span class="s-name">'+s.name+'</span>'+
+    '<span class="s-region">'+(showCat?s.cat+' \u00b7 ':'')+s.side+' \u00b7 '+s.region+'</span>'+
+    '<span class="arrow">\u2192</span>';
+  b.addEventListener('click',function(){
+    sndClick();navigate({page:'model',mode:'study',sid:s.id});
+  });
+  return b;
+}
+var catSide='All';
+function buildCatPage(cat){
+  var items=catStructures(cat);
+  $('catKicker').textContent='Upper limb, pectoral region & back \u00b7 '+items.length+' structures';
+  $('catTitle').textContent=pluralOf(cat);
+  var c=CATS.filter(function(x){return x.cat===cat;})[0];
+  var iso={
+    Bone:'Shown as a clean skeleton — everything covering the bones is removed.',
+    Muscle:'Muscles over a faint skeleton, nerves and vessels removed.',
+    Joint:'Bones and joint structures, covering muscle removed.',
+    Ligament:'Bones and ligaments, covering muscle removed.',
+    Nerve:'Nerves traced over a faint skeleton, covering muscle removed.',
+    Artery:'Arteries traced over a faint skeleton, covering muscle removed.',
+    Vein:'Veins traced over a faint skeleton, covering muscle removed.'
+  }[cat]||'';
+  $('catLede').textContent=(c?c.sub+'. ':'')+iso+' Tap a structure to study it; use Layers on the model to bring systems back.';
+  var qn=Math.min(20,items.length);
+  $('catQuizBtn').textContent='Quiz '+pluralOf(cat).toLowerCase()+' \u00b7 '+qn+' questions';
+  $('catQuizBtn').onclick=function(){sndClick();navigate({page:'model',mode:'quiz',cat:cat});};
+  var sf=$('sideFilter');sf.innerHTML='';
+  ['All','Right','Left','Midline'].forEach(function(side){
+    var n=side==='All'?items.length:items.filter(function(x){return x.side===side;}).length;
+    if(!n)return;
+    var b=document.createElement('button');b.type='button';
+    b.textContent=side+' \u00b7 '+n;
+    b.setAttribute('aria-pressed',catSide===side);
+    b.addEventListener('click',function(){catSide=side;sndClick();buildCatPage(cat);});
+    sf.appendChild(b);
+  });
+  var shown=catSide==='All'?items:items.filter(function(x){return x.side===catSide;});
+  var wrap=$('catStructList');wrap.innerHTML='';
+  var lastRegion=null;
+  shown.forEach(function(s){
+    if(s.region!==lastRegion){
+      lastRegion=s.region;
+      var h=document.createElement('h2');h.className='group-h';h.textContent=s.region;
+      wrap.appendChild(h);
+    }
+    wrap.appendChild(structRow(s,false));
+  });
+}
+$('search').addEventListener('input',function(){
+  var q=this.value.trim().toLowerCase();
+  var results=$('searchResults'),list=$('catList');
+  if(!q){results.style.display='none';list.style.display='';return;}
+  var hits=STRUCTURES.filter(function(s){
+    var hay=(s.name+' '+s.base+' '+s.cat+' '+s.side+' '+s.region+' '+(s.aliases||[]).join(' ')).toLowerCase();
+    return q.split(/\s+/).every(function(w){return hay.indexOf(w)>-1;});
+  });
+  results.style.display='';list.style.display='none';
+  $('resultMeta').textContent=hits.length+' matching structure'+(hits.length===1?'':'s')+
+    (hits.length>60?' \u00b7 showing first 60':'');
+  var rl=$('resultList');rl.innerHTML='';
+  hits.slice(0,60).forEach(function(s){rl.appendChild(structRow(s,true));});
+  $('noResults').style.display=hits.length?'none':'block';
+});
+
+/* ============================== QUIZ ============================== */
+var queue=[],qIndex=0,score=0,streak=0,correctCount=0;
+var attempts=0,hintUsed=false,locked=false,missed=[],advanceTimer=null;
+var ROUND_SIZE=20;
+
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function pool(){return quizCat==='all'?STRUCTURES.slice():catStructures(quizCat);}
+function statusHTML(parts){
+  return parts.map(function(p){return '<span>'+p+'</span>';}).join('<i class="sep"></i>');
+}
+function startRound(){
+  clearTimeout(advanceTimer);
+  queue=shuffle(pool()).slice(0,ROUND_SIZE);
+  qIndex=0;score=0;streak=0;correctCount=0;missed=[];
+  $('summary').classList.remove('show');
+  $('studyUI').classList.remove('show');
+  $('quizUI').classList.add('show');
+  showQuestion(true);
+}
+function updateStatus(){
+  $('statusRow').innerHTML=statusHTML([
+    'Question <b>'+(qIndex+1)+'/'+queue.length+'</b>',
+    'Score <b>'+score+'</b>',
+    'Streak <b>'+streak+'</b>']);
+}
+function showQuestion(first){
+  var s=queue[qIndex];
+  attempts=0;hintUsed=false;locked=false;
+  applyDefaultLayers(s); /* e.g. bone question = skeleton only */
+  hideLabel(true);
+  setHighlight(s);
+  flyToStructure(s,first);
+  updateStatus();
+  $('qCat').textContent=s.side+' \u00b7 '+s.region;
+  $('qCatWord').textContent=s.cat.toLowerCase();
+  $('qCatLabel').textContent=s.cat;
+  $('progressBar').style.width=(qIndex/queue.length*100)+'%';
+  var fb=$('feedback');fb.className='';fb.innerHTML='';
+  var hb=$('hintBox');hb.className='';hb.innerHTML='';
+  $('answer').value='';$('answer').disabled=false;
+  $('checkBtn').disabled=false;
+  $('hintBtn').disabled=false;$('revealBtn').disabled=false;
+  $('nextBtn').disabled=true;$('nextBtn').textContent=qIndex===queue.length-1?'Finish':'Next \u2192';
+  if(!first&&window.innerWidth>820)$('answer').focus({preventScroll:true});
+}
+function feedback(kind,html){
+  var fb=$('feedback');fb.className='show '+kind;fb.innerHTML=html;
+}
+function finishQuestion(gotIt){
+  locked=true;
+  showLabelFor(queue[qIndex]);
+  if(gotIt)correctCount++;else missed.push(queue[qIndex]);
+  updateStatus();
+  $('progressBar').style.width=((qIndex+1)/queue.length*100)+'%';
+  $('answer').disabled=true;$('checkBtn').disabled=true;
+  $('hintBtn').disabled=true;$('revealBtn').disabled=true;
+  $('nextBtn').disabled=false;
+}
+function nextQuestion(){
+  clearTimeout(advanceTimer);
+  if(qIndex>=queue.length-1){showSummary();return;}
+  qIndex++;showQuestion(false);
+}
+function showSummary(){
+  $('quizUI').classList.remove('show');
+  $('summary').classList.add('show');
+  applyDefaultLayers(null);hideLabel(true);
+  setHighlight(null);flyOverview();
+  $('statusRow').innerHTML=statusHTML([
+    (quizCat==='all'?'All structures':pluralOf(quizCat)),
+    '<b>'+correctCount+'/'+queue.length+'</b> correct']);
+  $('progressBar').style.width='100%';
+  var pct=queue.length?Math.round(correctCount/queue.length*100):0;
+  $('sumScore').textContent=score+' pts';
+  $('sumLine').textContent='You identified '+correctCount+' of '+queue.length+
+    ' structures ('+pct+'%)'+(quizCat==='all'?' across every system':' in '+pluralOf(quizCat).toLowerCase())+'.';
+  var ul=$('missedList');ul.innerHTML='';
+  $('missedWrap').style.display=missed.length?'block':'none';
+  missed.forEach(function(s){
+    var li=document.createElement('li');
+    li.textContent=s.name+' \u2014 '+s.cat.toLowerCase()+', '+s.side.toLowerCase()+', '+s.region.toLowerCase();
+    ul.appendChild(li);
+  });
+  sndFanfare();
+}
+$('answerRow').addEventListener('submit',function(e){
+  e.preventDefault();
+  if(mode!=='quiz'||locked||!queue.length)return;
+  var s=queue[qIndex],res=checkAnswer($('answer').value,s);
+  if(res.empty){$('answer').focus();return;}
+  if(res.ok){
+    var pts=Math.max(4,10-attempts*2-(hintUsed?2:0)-(res.exact?0:1));
+    score+=pts;streak++;
+    sndCorrect();
+    feedback('good','<b>Correct \u2014 '+s.name+'</b> (+'+pts+' pts)'+
+      (res.exact?'':'<br>Close enough \u2014 mind the spelling: <b>'+s.name+'</b>.')+
+      '<br><span style="color:var(--muted)">'+s.clue+'</span>');
+    finishQuestion(true);
+    advanceTimer=setTimeout(nextQuestion,2600);
+  }else{
+    attempts++;streak=0;updateStatus();sndWrong();
+    var inp=$('answer');inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake');
+    feedback('bad',res.close
+      ?'<b>Very close</b> \u2014 check the spelling and try again.'
+      :'<b>Not quite.</b> Follow the gold trace and try again'+(attempts>=2?' \u2014 or take a hint.':'.'));
+    inp.select();
+  }
+});
+$('hintBtn').addEventListener('click',function(){
+  if(locked)return;
+  hintUsed=true;sndClick();
+  var s=queue[qIndex];
+  var pattern=s.base.replace(/[()]/g,'').split(' ').map(function(w){
+    return w[0].toUpperCase()+' '+'_ '.repeat(Math.max(w.length-1,0)).trim();
+  }).join(' &nbsp; ');
+  var hb=$('hintBox');hb.className='show';
+  hb.innerHTML='<span class="pattern">'+pattern+'</span><br>'+s.cat+' \u00b7 '+s.side+' \u00b7 '+s.region+' \u2014 '+s.clue;
+  $('hintBtn').disabled=true;
+  $('answer').focus();
+});
+$('revealBtn').addEventListener('click',function(){
+  if(locked)return;
+  var s=queue[qIndex];streak=0;sndClick();
+  feedback('info','<b>'+s.name+'</b><br><span style="color:var(--muted)">'+s.clue+'</span>');
+  finishQuestion(false);
+});
+$('nextBtn').addEventListener('click',function(){sndClick();nextQuestion();});
+$('againBtn').addEventListener('click',function(){sndClick();startRound();});
+$('summaryHomeBtn').addEventListener('click',function(){sndClick();navigate({page:'home'});});
+$('overviewBtn').addEventListener('click',function(){sndClick();flyOverview();});
+function setIsolate(v){
+  isolateSelected=v;syncLayerUI();sndClick();setHighlight(current);
+}
+$('layersBtn').addEventListener('click',function(){
+  var panel=$('layersPanel'),open=!panel.classList.contains('open');
+  panel.classList.toggle('open',open);
+  this.setAttribute('aria-expanded',open);
+  sndClick();
+});
+$('layersClose').addEventListener('click',function(){
+  $('layersPanel').classList.remove('open');
+  $('layersBtn').setAttribute('aria-expanded','false');
+  sndClick();
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'&&$('layersPanel').classList.contains('open')){
+    $('layersPanel').classList.remove('open');
+    $('layersBtn').setAttribute('aria-expanded','false');
+  }
+});
+$('isolateBtn').addEventListener('click',function(){setIsolate(!isolateSelected);});
+$('lpIsolateBtn').addEventListener('click',function(){setIsolate(!isolateSelected);});
+$('resetLayersBtn').addEventListener('click',function(){
+  applyDefaultLayers(current);sndClick();setHighlight(current);
+});
+$('resetViewBtn').addEventListener('click',function(){
+  sndClick();
+  if(current)flyToStructure(current);else flyOverview();
+});
+buildLayersPanel();syncLayerUI();
+
+/* Study info: concise atlas facts per structure. Rows are
+   "Label: value; Label: value". The clue above the rows is the overview. */
+var INFO={
+/* bones */
+clavicle:"Articulations: manubrium medially, acromion laterally; Features: S-shaped shaft, conoid tubercle and trapezoid line on the inferior surface",
+scapula:"Articulations: humeral head at the glenoid, clavicle at the acromion; Features: spine, acromion, coracoid, supraspinous and infraspinous fossae",
+acromion:"Articulations: lateral end of the clavicle; Features: tip of the shoulder, roof of the subacromial space with the coracoacromial ligament",
+coracoid:"Attachments: pectoralis minor, coracobrachialis, short head of biceps, coracoclavicular and coracoacromial ligaments; Features: hook-like projection below the clavicle",
+humerus:"Articulations: glenoid above, radius and ulna at the elbow; Features: head, greater and lesser tubercles, intertubercular and radial grooves, medial and lateral epicondyles",
+radius:"Articulations: capitulum, ulna, scaphoid and lunate; Features: radial tuberosity, styloid process, dorsal Lister tubercle",
+ulna:"Articulations: trochlea of humerus and radius; Features: olecranon, coronoid process, trochlear notch, styloid process",
+olecranon:"Articulations: trochlea within the trochlear notch; Features: point of the elbow, insertion of triceps brachii",
+scaphoid:"Articulations: radius, lunate, capitate, trapezium and trapezoid; Features: boat-shaped, floor of the anatomical snuffbox, retrograde blood supply to its proximal pole",
+lunate:"Articulations: radius, scaphoid, triquetrum and capitate; Features: moon-shaped, centre of the proximal carpal row",
+triquetrum:"Articulations: lunate, pisiform and hamate; Features: pyramidal, ulnar side of the proximal row",
+pisiform:"Articulations: palmar surface of triquetrum; Features: sesamoid in flexor carpi ulnaris, attachment for flexor retinaculum",
+trapezium:"Articulations: scaphoid, trapezoid and first and second metacarpals; Features: saddle surface for the thumb, groove for flexor carpi radialis",
+trapezoid:"Articulations: scaphoid, trapezium, capitate and second metacarpal; Features: small wedge in the distal row",
+capitate:"Articulations: scaphoid, lunate, hamate, trapezoid and metacarpals 2 to 4; Features: largest carpal, head in the centre of the wrist",
+hamate:"Articulations: triquetrum, lunate, capitate and metacarpals 4 and 5; Features: palmar hook (hamulus) bounding Guyon canal",
+metacarpals:"Articulations: carpals at their bases, proximal phalanges at their heads; Features: five palm bones, heads form the knuckles",
+phalanges:"Articulations: metacarpals and each other at MCP and IP joints; Features: proximal, middle and distal in fingers, proximal and distal in the thumb",
+firstrib:"Articulations: T1 vertebra and manubrium through its cartilage; Features: scalene tubercle, grooves for subclavian vein and artery",
+/* muscles */
+pecmajor:"Origin: clavicle, sternum and upper costal cartilages; Insertion: lateral lip of the intertubercular groove; Action: adduction, medial rotation and flexion of the arm; Nerve supply: lateral and medial pectoral nerves",
+pecminor:"Origin: ribs 3 to 5; Insertion: coracoid process; Action: protraction and depression of the scapula; Nerve supply: medial pectoral nerve",
+subclavius:"Origin: first costal cartilage; Insertion: inferior surface of clavicle; Action: depresses and steadies the clavicle; Nerve supply: nerve to subclavius",
+serratusant:"Origin: ribs 1 to 8 or 9; Insertion: medial border of scapula, costal surface; Action: protraction and upward rotation of the scapula; Nerve supply: long thoracic nerve",
+trapezius:"Origin: occiput, nuchal ligament and C7 to T12 spines; Insertion: clavicle, acromion and scapular spine; Action: elevation, retraction, depression and rotation of the scapula; Nerve supply: accessory nerve, with C3 and C4 proprioceptive fibres",
+latissimus:"Origin: T7 to L5 spines, thoracolumbar fascia, iliac crest and lower ribs; Insertion: floor of the intertubercular groove; Action: extension, adduction and medial rotation of the arm; Nerve supply: thoracodorsal nerve",
+rhomboidmajor:"Origin: T2 to T5 spines; Insertion: medial border of scapula below the spine; Action: retraction and downward rotation of the scapula; Nerve supply: dorsal scapular nerve",
+rhomboidminor:"Origin: C7 and T1 spines and nuchal ligament; Insertion: medial border of scapula at the root of the spine; Action: retraction of the scapula; Nerve supply: dorsal scapular nerve",
+levatorscapulae:"Origin: transverse processes of C1 to C4; Insertion: superior angle and medial border of scapula; Action: elevation of the scapula; Nerve supply: dorsal scapular nerve and C3 to C4 branches",
+deltoid:"Origin: clavicle, acromion and scapular spine; Insertion: deltoid tuberosity of humerus; Action: abduction, flexion and extension of the arm; Nerve supply: axillary nerve",
+supraspinatus:"Origin: supraspinous fossa; Insertion: superior facet of greater tubercle; Action: initiates abduction, steadies the humeral head; Nerve supply: suprascapular nerve",
+infraspinatus:"Origin: infraspinous fossa; Insertion: middle facet of greater tubercle; Action: lateral rotation of the arm; Nerve supply: suprascapular nerve",
+teresminor:"Origin: lateral border of scapula; Insertion: inferior facet of greater tubercle; Action: lateral rotation of the arm; Nerve supply: axillary nerve",
+subscapularis:"Origin: subscapular fossa; Insertion: lesser tubercle; Action: medial rotation of the arm; Nerve supply: upper and lower subscapular nerves",
+teresmajor:"Origin: inferior angle of scapula, dorsal surface; Insertion: medial lip of the intertubercular groove; Action: extension, adduction and medial rotation of the arm; Nerve supply: lower subscapular nerve",
+biceps:"Origin: coracoid (short head) and supraglenoid tubercle (long head); Insertion: radial tuberosity and bicipital aponeurosis; Action: elbow flexion and supination; Nerve supply: musculocutaneous nerve",
+triceps:"Origin: infraglenoid tubercle and posterior humerus; Insertion: olecranon; Action: elbow extension; Nerve supply: radial nerve",
+brachialis:"Origin: anterior distal humerus; Insertion: coronoid process and ulnar tuberosity; Action: elbow flexion in any forearm position; Nerve supply: musculocutaneous nerve",
+coracobrachialis:"Origin: coracoid process; Insertion: medial mid-shaft of humerus; Action: flexion and adduction of the arm; Nerve supply: musculocutaneous nerve",
+pronatorteres:"Origin: medial epicondyle and coronoid process; Insertion: lateral mid-shaft of radius; Action: pronation, assists elbow flexion; Nerve supply: median nerve",
+fcr:"Origin: medial epicondyle; Insertion: bases of second and third metacarpals; Action: wrist flexion and abduction; Nerve supply: median nerve",
+palmarislongus:"Origin: medial epicondyle; Insertion: palmar aponeurosis and flexor retinaculum; Action: wrist flexion, tenses palmar fascia; Nerve supply: median nerve",
+flexorcarpiulnaris:"Origin: medial epicondyle, olecranon and posterior ulna; Insertion: pisiform, hamate and fifth metacarpal; Action: wrist flexion and adduction; Nerve supply: ulnar nerve",
+flexordigsup:"Origin: medial epicondyle, coronoid and anterior radius; Insertion: middle phalanges of fingers 2 to 5; Action: flexion of proximal interphalangeal joints; Nerve supply: median nerve",
+flexordigprof:"Origin: anterior ulna and interosseous membrane; Insertion: distal phalanges of fingers 2 to 5; Action: flexion of distal interphalangeal joints; Nerve supply: anterior interosseous nerve laterally, ulnar nerve medially",
+flexorpollicislongus:"Origin: anterior radius and interosseous membrane; Insertion: distal phalanx of thumb; Action: flexion of thumb interphalangeal joint; Nerve supply: anterior interosseous nerve",
+pronatorquadratus:"Origin: distal anterior ulna; Insertion: distal anterior radius; Action: pronation, binds radius to ulna; Nerve supply: anterior interosseous nerve",
+brachioradialis:"Origin: lateral supracondylar ridge; Insertion: radial styloid process; Action: elbow flexion in mid-pronation; Nerve supply: radial nerve",
+extcarpiradlongus:"Origin: lateral supracondylar ridge; Insertion: base of second metacarpal; Action: wrist extension and abduction; Nerve supply: radial nerve",
+extcarpiradbrevis:"Origin: lateral epicondyle; Insertion: base of third metacarpal; Action: wrist extension and abduction; Nerve supply: deep branch of radial nerve",
+extdig:"Origin: lateral epicondyle; Insertion: extensor expansions of fingers 2 to 5; Action: finger and wrist extension; Nerve supply: posterior interosseous nerve",
+extdigitiminimi:"Origin: lateral epicondyle; Insertion: extensor expansion of little finger; Action: little finger extension; Nerve supply: posterior interosseous nerve",
+extcarpiulnaris:"Origin: lateral epicondyle and posterior ulna; Insertion: base of fifth metacarpal; Action: wrist extension and adduction; Nerve supply: posterior interosseous nerve",
+supinator:"Origin: lateral epicondyle, ulna and elbow ligaments; Insertion: proximal radius; Action: supination; Nerve supply: deep branch of radial nerve",
+anconeus:"Origin: lateral epicondyle; Insertion: olecranon and proximal ulna; Action: assists elbow extension and stabilises the joint; Nerve supply: radial nerve",
+abdpollicislongus:"Origin: posterior radius, ulna and interosseous membrane; Insertion: base of first metacarpal; Action: thumb abduction and extension; Nerve supply: posterior interosseous nerve",
+extpollicisbrevis:"Origin: posterior radius and interosseous membrane; Insertion: proximal phalanx of thumb; Action: thumb extension at the MCP joint; Nerve supply: posterior interosseous nerve",
+extpollicislongus:"Origin: posterior ulna and interosseous membrane; Insertion: distal phalanx of thumb; Action: thumb extension at the IP joint; Nerve supply: posterior interosseous nerve",
+extensorindicis:"Origin: posterior ulna and interosseous membrane; Insertion: extensor expansion of index finger; Action: independent index extension; Nerve supply: posterior interosseous nerve",
+thenar:"Origin: flexor retinaculum, scaphoid and trapezium; Insertion: proximal phalanx and sesamoids of thumb; Action: thumb abduction, flexion and opposition; Nerve supply: recurrent branch of median nerve, mainly",
+adductorpollicis:"Origin: capitate and second and third metacarpals; Insertion: medial base of proximal phalanx of thumb; Action: thumb adduction; Nerve supply: deep branch of ulnar nerve",
+dorsalinterossei:"Origin: adjacent metacarpals; Insertion: proximal phalanges and extensor expansions; Action: finger abduction, MCP flexion; Nerve supply: deep branch of ulnar nerve",
+palmarinterossei:"Origin: metacarpals 2, 4 and 5; Insertion: proximal phalanges and extensor expansions; Action: finger adduction, MCP flexion; Nerve supply: deep branch of ulnar nerve",
+lumbricals:"Origin: tendons of flexor digitorum profundus; Insertion: extensor expansions; Action: MCP flexion with IP extension; Nerve supply: median nerve laterally, ulnar nerve medially",
+abddigitiminimi:"Origin: pisiform; Insertion: base of proximal phalanx of little finger; Action: little finger abduction; Nerve supply: deep branch of ulnar nerve",
+flexdigitiminimi:"Origin: hook of hamate and flexor retinaculum; Insertion: base of proximal phalanx of little finger; Action: little finger MCP flexion; Nerve supply: deep branch of ulnar nerve",
+opponensdigitiminimi:"Origin: hook of hamate and flexor retinaculum; Insertion: shaft of fifth metacarpal; Action: opposition of little finger, cups the palm; Nerve supply: deep branch of ulnar nerve",
+/* joints */
+scjoint:"Type: saddle synovial joint with an articular disc; Movements: elevation, depression, protraction, retraction and rotation of the clavicle",
+acjoint:"Type: plane synovial joint, often with a partial disc; Movements: gliding and rotation of the scapula on the clavicle",
+ghjoint:"Type: ball-and-socket synovial joint with a labrum; Movements: flexion, extension, abduction, adduction, rotation and circumduction",
+elbowjoint:"Type: hinge synovial joint (humeroulnar and humeroradial); Movements: flexion and extension",
+proxradioulnar:"Type: pivot synovial joint; Movements: pronation and supination by rotation of the radial head",
+distradioulnar:"Type: pivot synovial joint with a triangular disc; Movements: pronation and supination by radius around ulna",
+radiocarpaljoint:"Type: condyloid synovial joint; Movements: flexion, extension, abduction, adduction and circumduction of the wrist",
+cmcjoints:"Type: plane synovial joints, saddle at the thumb; Movements: gliding in fingers, opposition at the thumb",
+mcpjoints:"Type: condyloid synovial joints; Movements: flexion, extension, abduction and adduction",
+ipjoints:"Type: hinge synovial joints; Movements: flexion and extension",
+/* ligaments */
+lig_conoid:"Attachments: coracoid process to conoid tubercle of clavicle; Function: suspends scapula and arm from the clavicle",
+lig_trapezoid:"Attachments: coracoid process to trapezoid line of clavicle; Function: suspends scapula and resists medial compression at the shoulder",
+coracoclavicular:"Attachments: coracoid process to inferior clavicle (conoid and trapezoid parts); Function: suspends scapula and arm, stabilises the acromioclavicular joint",
+lig_coracoacromial:"Attachments: coracoid process to acromion; Function: forms an arch protecting the humeral head from superior displacement",
+lig_ac:"Attachments: acromion to lateral clavicle, above the joint; Function: horizontal stability of the acromioclavicular joint",
+lig_coracohumeral:"Attachments: base of coracoid to greater tubercle; Function: reinforces the superior shoulder capsule",
+lig_sghl:"Attachments: supraglenoid region to lesser tubercle; Function: capsular stabiliser of the glenohumeral joint",
+lig_mghl:"Attachments: glenoid neck to lesser tubercle; Function: capsular stabiliser, resists anterior translation in mid-abduction",
+lig_ighl:"Attachments: glenoid rim to anatomical neck of humerus; Function: hammock under the humeral head, main restraint in abduction",
+lig_transversehumeral:"Attachments: greater to lesser tubercle across the groove; Function: holds the long head of biceps tendon in place",
+lig_annular:"Attachments: anterior and posterior margins of the radial notch, encircling the radial head; Function: holds the radial head while allowing rotation",
+lig_radialcollateral:"Attachments: lateral epicondyle to annular ligament; Function: resists varus stress at the elbow",
+lig_ulnarcollateral:"Attachments: medial epicondyle to coronoid and olecranon; Function: resists valgus stress at the elbow",
+lig_interosseousmembrane:"Attachments: interosseous borders of radius and ulna; Function: transfers load from hand to elbow, separates flexor and extensor compartments",
+lig_obliquecord:"Attachments: ulnar tuberosity to radius below the radial tuberosity; Function: links proximal radius and ulna, fibres run opposite the interosseous membrane",
+lig_quadrate:"Attachments: radial notch of ulna to neck of radius; Function: stabilises the proximal radioulnar joint",
+lig_dorsalradiocarpal:"Attachments: dorsal distal radius to triquetrum; Function: resists palmar displacement of the carpus",
+lig_radialcollateralwrist:"Attachments: radial styloid to scaphoid; Function: resists ulnar deviation of the wrist",
+lig_ulnarcollateralwrist:"Attachments: ulnar styloid to triquetrum and pisiform; Function: resists radial deviation of the wrist",
+lig_dorsalradioulnar:"Attachments: dorsal radius to ulna and triangular disc; Function: stabilises the distal radioulnar joint, tight in pronation",
+lig_palmaradioulnar:"Attachments: palmar radius to ulna and triangular disc; Function: stabilises the distal radioulnar joint, tight in supination",
+lig_costoclavicular:"Attachments: first costal cartilage to inferior clavicle; Function: limits elevation of the clavicle, stabilises the sternoclavicular joint",
+lig_antsternoclavicular:"Attachments: manubrium to medial clavicle anteriorly; Function: reinforces the front of the sternoclavicular capsule",
+lig_suptransversescapular:"Attachments: across the scapular notch; Function: forms a foramen, suprascapular nerve below and artery above",
+lig_deeptransversemetacarpal:"Attachments: palmar plates of MCP joints 2 to 5; Function: links the knuckle joints and limits independent spread",
+/* nerves */
+rootsplexus:"Roots: ventral rami C5 to T1; Course: between scalenus anterior and medius, into the trunks; Supply: the whole upper limb through the plexus",
+superiortrunk:"Roots: C5 and C6; Course: lateral neck, behind the clavicle; Branches: suprascapular nerve and nerve to subclavius, then anterior and posterior divisions",
+middletrunk:"Roots: C7; Course: behind the clavicle between superior and inferior trunks; Branches: anterior and posterior divisions only",
+inferiortrunk:"Roots: C8 and T1; Course: behind the subclavian artery, over the first rib; Branches: anterior and posterior divisions",
+posteriorcord:"Roots: posterior divisions of all trunks, C5 to C8; Course: behind the axillary artery; Branches: subscapular and thoracodorsal nerves, then axillary and radial nerves",
+suprascapularn:"Roots: C5 and C6, from superior trunk; Course: through the scapular notch under its ligament; Supply: supraspinatus, infraspinatus and shoulder joint",
+dorsalscapularn:"Roots: C5; Course: pierces scalenus medius, deep to levator scapulae; Supply: rhomboids and levator scapulae",
+longthoracn:"Roots: C5, C6 and C7; Course: descends on the superficial surface of serratus anterior; Supply: serratus anterior",
+lateralpectoraln:"Roots: C5 to C7, from lateral cord; Course: pierces clavipectoral fascia with thoracoacromial artery; Supply: pectoralis major",
+medialpectoraln:"Roots: C8 and T1, from medial cord; Course: pierces pectoralis minor; Supply: pectoralis minor and major",
+superiorsubscapularn:"Roots: C5 and C6, from posterior cord; Course: short branch into the muscle; Supply: upper part of subscapularis",
+inferiorsubscapularn:"Roots: C5 and C6, from posterior cord; Course: descends with subscapular vessels; Supply: lower subscapularis and teres major",
+thoracodorsaln:"Roots: C6 to C8, from posterior cord; Course: with thoracodorsal artery on the deep surface of the muscle; Supply: latissimus dorsi",
+axillary:"Roots: C5 and C6, from posterior cord; Course: quadrangular space, around the surgical neck of humerus; Supply: deltoid, teres minor and skin over lateral shoulder",
+musculocutaneous:"Roots: C5 to C7, from lateral cord; Course: pierces coracobrachialis, runs between biceps and brachialis; Supply: anterior arm muscles, skin of lateral forearm",
+radial:"Roots: C5 to T1, continuation of posterior cord; Course: radial groove of humerus, then lateral elbow into forearm; Supply: posterior arm and forearm extensors, skin of dorsal hand",
+median:"Roots: C5 to T1, lateral and medial roots around axillary artery; Course: arm with brachial artery, forearm midline, carpal tunnel; Supply: most forearm flexors, thenar muscles, lateral lumbricals, palmar skin of lateral hand",
+ulnar:"Roots: C7 to T1, from medial cord; Course: behind medial epicondyle, forearm with ulnar artery, Guyon canal at wrist; Supply: flexor carpi ulnaris, medial profundus, most intrinsic hand muscles, skin of medial hand",
+medialbrachialcutn:"Roots: T1, from medial cord; Course: medial arm with basilic vein; Supply: skin of medial arm",
+medialantebrachialcutn:"Roots: C8 and T1, from medial cord; Course: pierces deep fascia with basilic vein; Supply: skin of medial forearm",
+lateralantebrachialcutn:"Roots: C5 and C6, continuation of musculocutaneous nerve; Course: emerges lateral to biceps tendon; Supply: skin of lateral forearm",
+postantebrachialcutn:"Roots: C6 to C8, branch of radial nerve; Course: posterior forearm over extensors; Supply: skin of posterior forearm",
+inflateralbrachialcutn:"Roots: C5 and C6, branch of radial nerve; Course: pierces lateral head of triceps; Supply: skin of lower lateral arm",
+postinterosseousn:"Roots: C7 and C8, deep branch of radial nerve; Course: through supinator into extensor compartment; Supply: deep forearm extensors, no skin territory",
+superficialradialn:"Roots: C6 to C8, sensory branch of radial nerve; Course: under brachioradialis to lateral wrist; Supply: skin of dorsal lateral hand and thumb",
+antinterosseousn:"Roots: C8 and T1, branch of median nerve; Course: on interosseous membrane with its artery; Supply: flexor pollicis longus, lateral profundus and pronator quadratus",
+palmarbranchmedian:"Roots: branch of median nerve above the wrist; Course: superficial to flexor retinaculum; Supply: skin of thenar eminence and central palm",
+dorsalbranchulnar:"Roots: branch of ulnar nerve above the wrist; Course: winds around ulna to dorsal hand; Supply: skin of dorsal medial hand and little finger",
+deepbranchulnar:"Roots: terminal motor branch of ulnar nerve; Course: hooks around hamulus, across deep palm with deep palmar arch; Supply: hypothenar muscles, interossei, medial lumbricals and adductor pollicis",
+/* arteries */
+subclavianartery:"Origin: brachiocephalic trunk on the right, aortic arch on the left; Course: arches over first rib between scalenus anterior and medius; Territory: upper limb, with branches to neck, thorax and brain",
+transversecervicalartery:"Origin: thyrocervical trunk; Course: across the neck deep to trapezius; Territory: trapezius and neck muscles",
+suprascapularartery:"Origin: thyrocervical trunk; Course: above the superior transverse scapular ligament into the fossae; Territory: supraspinatus, infraspinatus and scapula",
+axillaryartery:"Origin: subclavian artery at lateral border of first rib; Course: through axilla behind pectoralis minor, in three parts; Territory: shoulder, chest wall and arm through its branches",
+thoracoacromialartery:"Origin: second part of axillary artery; Course: pierces clavipectoral fascia; Territory: pectoral, deltoid, acromial and clavicular branches",
+lateralthoracicartery:"Origin: second part of axillary artery; Course: descends on serratus anterior with long thoracic nerve; Territory: lateral chest wall, breast and serratus anterior",
+subscapularartery:"Origin: third part of axillary artery, its largest branch; Course: divides into circumflex scapular and thoracodorsal arteries; Territory: scapula, latissimus dorsi and posterior shoulder",
+antcircumflexhumeralartery:"Origin: third part of axillary artery; Course: around the front of the surgical neck; Territory: humeral head and shoulder joint",
+postcircumflexhumeralartery:"Origin: third part of axillary artery; Course: quadrangular space with axillary nerve, around surgical neck; Territory: deltoid and shoulder joint",
+brachialartery:"Origin: axillary artery at lower border of teres major; Course: medial arm, into cubital fossa where it bifurcates; Territory: arm, forearm and hand",
+deepbrachialartery:"Origin: brachial artery in proximal arm; Course: radial groove with radial nerve; Territory: posterior arm and elbow anastomosis",
+supulnarcollateralartery:"Origin: brachial artery in mid arm; Course: with ulnar nerve behind medial epicondyle; Territory: elbow anastomosis",
+radialartery:"Origin: brachial bifurcation at neck of radius; Course: lateral forearm, wrist pulse, anatomical snuffbox, into palm; Territory: lateral forearm, thumb and index, deep palmar arch",
+ulnarartery:"Origin: brachial bifurcation, larger branch; Course: medial forearm, Guyon canal superficial to flexor retinaculum; Territory: medial forearm and hand, superficial palmar arch",
+commoninterosseousartery:"Origin: ulnar artery in proximal forearm; Course: short trunk dividing into anterior and posterior interosseous arteries; Territory: deep forearm",
+postinterosseousartery:"Origin: common interosseous artery; Course: through interosseous membrane into extensor compartment; Territory: posterior forearm extensors",
+superficialpalmararch:"Origin: mainly ulnar artery, completed by a radial branch; Course: across palm deep to palmar aponeurosis; Territory: fingers through common palmar digital arteries",
+deeppalmararch:"Origin: mainly radial artery, completed by deep branch of ulnar artery; Course: across bases of metacarpals with deep branch of ulnar nerve; Territory: palm and metacarpals, princeps pollicis territory",
+/* veins */
+subclavianvein:"Course: in front of scalenus anterior, joins internal jugular vein; Drainage: upper limb into brachiocephalic vein",
+axillaryvein:"Course: medial to axillary artery through the axilla; Drainage: basilic, brachial and cephalic tributaries into subclavian vein",
+cephalic:"Course: lateral forearm and arm, deltopectoral groove; Drainage: lateral superficial limb into axillary vein",
+basilic:"Course: medial forearm and arm, pierces deep fascia in mid arm; Drainage: medial superficial limb into axillary vein",
+mediancubital:"Course: diagonally across cubital fossa over bicipital aponeurosis; Drainage: connects cephalic and basilic veins",
+medianantebrachialvein:"Course: up the front of the forearm; Drainage: palmar forearm into median cubital or basilic vein",
+brachialveins:"Course: paired venae comitantes of brachial artery; Drainage: deep arm into axillary vein",
+radialveins:"Course: paired venae comitantes of radial artery; Drainage: deep lateral forearm and hand into brachial veins",
+ulnarveins:"Course: paired venae comitantes of ulnar artery; Drainage: deep medial forearm and hand into brachial veins",
+dorsalvenous:"Course: network over dorsum of hand; Drainage: into cephalic vein laterally and basilic vein medially",
+supvenouspalmararch:"Course: palm, with superficial palmar arterial arch; Drainage: palmar hand and fingers",
+deepvenouspalmararch:"Course: deep palm, with deep palmar arterial arch; Drainage: deep palm into radial and ulnar veins"
+};
+function renderStudyInfo(s){
+  var box=$('studyInfo'),rows=[];
+  rows.push(['System',s.cat+' \u00b7 '+s.side+(s.side==='Midline'?'':' side')+' \u00b7 '+s.region]);
+  if(s.partOf)rows.push(['Part of',s.partOf]);
+  var txt=s.knowId?INFO[s.knowId]:null;
+  if(txt){
+    txt.split(';').forEach(function(row){
+      var i=row.indexOf(':');
+      rows.push([row.slice(0,i).trim(),row.slice(i+1).trim()]);
+    });
+  }else{
+    rows.push(['Identification','Traced in gold in the '+s.region.toLowerCase()+
+      '; use Layers to bring covering systems back and read its relations.']);
+  }
+  if(s.grouped)rows.push(['Model note','Grouped source object \u2014 shown and quizzed as one structure.']);
+  box.innerHTML=rows.map(function(r){
+    return '<div class="info-row"><span class="info-k">'+r[0]+
+      '</span><span class="info-v">'+r[1]+'</span></div>';
+  }).join('');
+  box.className='show';
+}
+
+/* ============================== STUDY ============================== */
+function showStudy(s,instant){
+  studyStruct=s;
+  $('quizUI').classList.remove('show');
+  $('summary').classList.remove('show');
+  $('studyUI').classList.add('show');
+  $('statusRow').innerHTML=statusHTML([s.cat,s.side,s.region]);
+  $('progressBar').style.width='0';
+  $('studyCat').textContent=s.cat+' \u00b7 '+s.side+' \u00b7 '+s.region;
+  $('studyName').textContent=s.name;
+  $('studyClue').textContent=s.clue;
+  $('studyQuizBtn').textContent='Quiz '+pluralOf(s.cat).toLowerCase();
+  renderStudyInfo(s);
+  applyDefaultLayers(s); /* bones open as a skeleton, etc. */
+  setHighlight(s);
+  flyToStructure(s,!!instant);
+  showLabelFor(s);
+}
+$('studyQuizBtn').addEventListener('click',function(){
+  if(studyStruct){sndClick();navigate({page:'model',mode:'quiz',cat:studyStruct.cat});}
+});
+$('studyNextBtn').addEventListener('click',function(){
+  if(!studyStruct)return;
+  var items=catStructures(studyStruct.cat);
+  var i=items.indexOf(studyStruct);
+  var next=items[(i+1)%items.length];
+  sndClick();
+  route={page:'model',mode:'study',sid:next.id};
+  try{history.replaceState(route,'');}catch(e){}
+  showStudy(next);
+});
+$('labelBtn').addEventListener('click',function(){
+  labelsOn=!labelsOn;
+  this.setAttribute('aria-pressed',labelsOn);
+  this.textContent=labelsOn?'Label on':'Label off';
+  sndClick();
+  if(labelsOn&&studyStruct)showLabelFor(studyStruct);
+  else hideLabel(false);
+});
+/* tap a structure on the model in study mode */
+var ray=new THREE.Raycaster(),downAt=null;
+renderer.domElement.addEventListener('pointerdown',function(e){downAt=[e.clientX,e.clientY];});
+renderer.domElement.addEventListener('pointerup',function(e){
+  if(mode!=='study'||route.page!=='model'||!downAt)return;
+  if(Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>6)return;
+  var r=renderer.domElement.getBoundingClientRect();
+  var p=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
+  ray.setFromCamera(p,camera);
+  var pickable=allMeshes.filter(function(m){return m.userData.sid&&m.visible&&m.material.opacity>0.35;});
+  var hits=ray.intersectObjects(pickable,false);
+  if(hits.length){
+    var sid=hits[0].object.userData.sid;
+    var s=STRUCTURES.filter(function(x){return x.meshIds.indexOf(sid)>-1;})[0];
+    if(s&&s!==studyStruct){
+      sndClick();
+      route={page:'model',mode:'study',sid:s.id};
+      try{history.replaceState(route,'');}catch(e){}
+      setTitle(pluralOf(s.cat)+' <span>study</span>');
+      showStudy(s);
+    }
+  }
+});
+
+/* ============================== TOGGLES ============================== */
+$('soundBtn').addEventListener('click',function(){
+  soundOn=!soundOn;
+  this.setAttribute('aria-pressed',soundOn);
+  if(soundOn)sndClick();
+});
+function applyTheme(dark){
+  document.body.setAttribute('data-theme',dark?'dark':'light');
+  $('themeBtn').setAttribute('aria-pressed',dark);
+  renderer.setClearColor(0x000000,0);
+  renderer.toneMappingExposure=dark?1.06:1.0;
+  hemi.intensity=dark?0.55:0.85;
+  key.intensity=dark?2.65:2.4;
+  rim.intensity=dark?1.7:1.1;
+  outlineMat.color.set(dark?0xfff0b3:0x8a5a00);
+  allMeshes.forEach(function(m){
+    var cc=CAT_COLORS[m.userData.cat]||CAT_COLORS.Muscle;
+    m.material.envMapIntensity=cc.env*(dark?1:1.35);
+  });
+  renderer.shadowMap.needsUpdate=true;
+  if(allMeshes.length)setHighlight(current);
+}
+var dark=true;
+$('themeBtn').addEventListener('click',function(){dark=!dark;applyTheme(dark);sndClick();});
+applyTheme(true);
+
+/* ============================== LOOP / RESIZE ============================== */
+function resize(){
+  var w=container.clientWidth||1,h=container.clientHeight||1;
+  renderer.setSize(w,h);
+  camera.aspect=w/h;camera.updateProjectionMatrix();
+}
+window.addEventListener('resize',resize);resize();
+function fitViewport(){
+  var vv=window.visualViewport;
+  var h=vv?vv.height:window.innerHeight;
+  document.documentElement.style.setProperty('--app-h',h+'px');
+  document.body.classList.toggle('kb',!!vv&&h<window.innerHeight*0.78);
+  requestAnimationFrame(resize);
+}
+if(window.visualViewport)window.visualViewport.addEventListener('resize',fitViewport);
+window.addEventListener('orientationchange',function(){setTimeout(fitViewport,60);});
+fitViewport();
+$('answer').addEventListener('focus',function(){
+  var el=this;
+  setTimeout(function(){el.scrollIntoView({block:'nearest'});},320);
+});
+
+var lastT=performance.now(),elapsed=0;
+var frameCount=0,frameTime=0,qualityChecked=false;
+function adaptQuality(dt){
+  if(qualityChecked||route.page!=='model')return;
+  frameCount++;frameTime+=dt;
+  if(frameCount===4&&frameTime/frameCount>0.25){
+    /* very slow renderer (e.g. software WebGL): degrade hard, fast */
+    qualityChecked=true;
+    renderer.setPixelRatio(0.75);resize();
+    renderer.shadowMap.enabled=false;
+    scene.environment=null;
+    allMeshes.forEach(function(m){m.material.needsUpdate=true;});
+    return;
+  }
+  if(frameCount>=24){
+    qualityChecked=true;
+    if(frameTime/frameCount>0.04){
+      if(renderer.getPixelRatio()>1){renderer.setPixelRatio(1);resize();}
+      if(renderer.shadowMap.enabled){
+        renderer.shadowMap.enabled=false;
+        allMeshes.forEach(function(m){m.material.needsUpdate=true;});
+      }
+    }
+  }
+}
+function animate(){
+  requestAnimationFrame(animate);
+  if(route.page!=='model')return;
+  try{
+    var now=performance.now();var rawDt=(now-lastT)/1000;
+    var dt=Math.min(rawDt,0.05);lastT=now;elapsed+=dt;
+    adaptQuality(Math.min(rawDt,5));
+    if(flight){
+      flight.t+=Math.min(rawDt,0.25)/flight.dur;
+      var k=Math.min(flight.t,1);
+      var e=k*k*k*(k*(k*6-15)+10);
+      controls.target.lerpVectors(flight.fromT,flight.toT,e);
+      var dir=flight.fromDir.clone().applyQuaternion(
+        new THREE.Quaternion().slerp(flight.q,e));
+      var r=flight.fromR+(flight.toR-flight.fromR)*e;
+      camera.position.copy(controls.target).add(dir.multiplyScalar(r));
+      if(k>=1)flight=null;
+    }
+    allMeshes.forEach(function(m){
+      var target=m.userData.targetOpacity,cur=m.material.opacity;
+      if(Math.abs(target-cur)>0.004){
+        m.material.opacity=cur+(target-cur)*Math.min(1,dt*7);
+      }else m.material.opacity=target;
+      m.material.transparent=m.material.opacity<0.99||m.renderOrder===6;
+      m.material.depthWrite=m.material.opacity>0.92;
+      m.visible=target>0||m.material.opacity>0.02;
+    });
+    if(current){
+      var pulse=reduced?0.65:0.6+0.3*Math.sin(elapsed*4.2);
+      current.meshes.forEach(function(m){m.material.emissiveIntensity=pulse;});
+      outlineMat.opacity=reduced?0.9:0.8+0.2*Math.sin(elapsed*4.2);
+      var base=ring.userData.baseScale||0.15;
+      var rs=base*(reduced?1:1+0.1*Math.sin(elapsed*4.2));
+      ring.scale.set(rs,rs,rs);
+      ring.lookAt(camera.position);
+    }
+    controls.update();
+    updateLabelPosition();
+    renderer.render(scene,camera);
+  }catch(err){
+    errBox.style.display='block';
+    errBox.textContent='3D rendering error: '+err.message;
+  }
+}
+animate();
+
+/* ============================== LOAD ============================== */
+buildHome();
+try{history.replaceState({page:'home'},'');}catch(e){}
+function fetchModel(url){
+  return fetch(url).then(function(r){
+    if(!r.ok)throw new Error('model data '+r.status);
+    if(!r.body||!r.body.getReader)return r.arrayBuffer();
+    var total=+r.headers.get('content-length')||0,got=0,chunks=[];
+    var reader=r.body.getReader();
+    function step(){
+      return reader.read().then(function(res){
+        if(res.done){
+          var buf=new Uint8Array(got),off=0;
+          chunks.forEach(function(c){buf.set(c,off);off+=c.length;});
+          return buf.buffer;
+        }
+        chunks.push(res.value);got+=res.value.length;
+        var el=document.getElementById('loadPct');
+        if(el)el.textContent=total?Math.round(got/total*100)+'%':'';
+        return step();
+      });
+    }
+    return step();
+  });
+}
+fetchModel('upper-limb-pectoral-back-anatomy-model.glb').then(function(buffer){
+  return new Promise(function(resolve,reject){
+    new THREE.GLTFLoader().parse(buffer,'',resolve,reject);
+  });
+}).then(function(gltf){
+  buildFromGLTF(gltf);
+  document.getElementById('loading').style.display='none';
+  if(pendingAction){var fn=pendingAction;pendingAction=null;fn();}
+}).catch(function(err){
+  var l=document.getElementById('loading');
+  l.innerHTML='<div>Could not load the 3D model ('+err.message+').<br>Check your connection and reload.</div>';
+});
+})();
+</script>
+</body>
+</html>

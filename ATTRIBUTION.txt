@@ -1,0 +1,19 @@
+Upper limb, pectoral region and back — anatomical model
+Licence: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Attribution: Z-Anatomy — The libre 3D atlas of anatomy (CC BY-SA 4.0),
+derived from BodyParts3D, (c) The Database Center for Life Science (CC BY-SA 2.1 Japan).
+Source: https://github.com/Z-Anatomy/Models-of-human-anatomy
+Source archive SHA-256: e029688545627bd0214b269e1063143abb580aad72b2c2445d6d8a9a0d9da736
+
+Changes made: bilateral subset selected (upper limb, pectoral region, back, thoracic cage);
+meshes decimated for WebGL; nerves and vessels converted from bevelled curves to meshes;
+flat PBR materials assigned by system; coordinates converted to glTF Y-up metres (+Z anterior).
+683 separately named structure objects; 694,248 triangles.
+
+Known source gaps: lateral/medial cords of the brachial plexus have no separate source object
+(divisions, posterior cord and terminal branches are present); roots C5-T1 are one grouped
+object per side; right ulnopisiform ligament absent in source; intercostal structures,
+lumbricals, interossei and digital neurovascular bundles are grouped per side;
+no hand sesamoid bones in source.
