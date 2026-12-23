@@ -380,7 +380,7 @@
       <div class="wrap">
         <div class="kicker">3D identification · Upper limb, pectoral region &amp; back</div>
         <h1 class="page-title">Select a<br>structure</h1>
-        <p class="lede">683 named structures across both upper limbs, the pectoral region, back and thoracic cage. Choose a system to study — covering structures are removed for you, so bones open as a clean skeleton and nerves and vessels are traced over a faint skeleton. Tap any structure, or quiz yourself by typing its name.</p>
+        <p class="lede">683 named structures across both upper limbs, the pectoral region, back and thoracic cage. Choose a system to study — covering structures are removed for you, so bones open as a clean skeleton and nerves and vessels are traced over the skeleton, with neighbouring structures kept clear so their relations stay readable. Tap any structure, or quiz yourself by typing its name.</p>
         <div class="search-row">
           <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
           <input id="search" type="search" placeholder="Search structures…" aria-label="Search structures"
@@ -466,7 +466,7 @@
       <div id="quizUI" class="card">
         <div class="card-label"><span><span id="qCatLabel">Structure</span> · <span id="qCat"></span></span><span class="drag">Drag to rotate</span></div>
         <h2 class="q-title" id="question">Name the highlighted <span class="cat" id="qCatWord">structure</span></h2>
-        <p class="sub">Shown in its own colour with one clean outline; surrounding structures are faded — spelling slips are forgiven.</p>
+        <p class="sub">Shown in its own colour with one clean outline and enlarged slightly; surrounding structures stay clear so you can read its relations — spelling slips are forgiven.</p>
         <form id="answerRow" autocomplete="off">
           <input id="answer" type="text" placeholder="Type the name…" aria-label="Your answer"
                  autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
@@ -1768,20 +1768,22 @@ function principalAxis(posAttr,centroid,dims){
 
 /* Clean atlas highlight: the asked structure keeps its natural system
    colour and gets ONE thin outline only — no tint shell, no second halo,
-   no ring or marker. Ivory bone/ligament/joint use a clear deep-blue
-   edge; yellow nerve uses white on the dark stage and charcoal in light mode;
-   red/blue/brown structures likewise use white
-   on the dark stage and charcoal in light mode. Surrounding anatomy is
-   faded (see defaultLayers/contextOpacity), which is what makes the
-   target obvious without covering it in effects. */
+   no ring or marker. The outline colour is chosen to contrast with both
+   the structure and its clear neighbours: blue against ivory bone,
+   yellow nerve and red muscle/artery (white on yellow/ivory vanished);
+   white/charcoal only for blue veins, where blue would vanish. Surrounding anatomy
+   stays clear and naturally coloured by default — its relations are
+   how the structure is identified — so the target is distinguished
+   only by this outline, a slight enlargement and a subtle lift in
+   its own colour. Fading context is a manual Layers choice only. */
 var HL_STYLE={
-  Bone:     {dark:0x0b63b6,light:0x0b63b6,glow:0.00},
-  Ligament: {dark:0x0b63b6,light:0x0b63b6,glow:0.02},
-  Joint:    {dark:0x0b63b6,light:0x0b63b6,glow:0.02},
-  Nerve:    {dark:0xf5f5f5,light:0x161616,glow:0.06},
-  Artery:   {dark:0xf5f5f5,light:0x161616,glow:0.05},
-  Vein:     {dark:0xf5f5f5,light:0x161616,glow:0.05},
-  Muscle:   {dark:0xf5f5f5,light:0x161616,glow:0.03}
+  Bone:     {dark:0x0b63b6,light:0x0b63b6,glow:0.05},
+  Ligament: {dark:0x0b63b6,light:0x0b63b6,glow:0.05},
+  Joint:    {dark:0x0b63b6,light:0x0b63b6,glow:0.05},
+  Nerve:    {dark:0x38bdf8,light:0x0b63b6,glow:0.14},
+  Artery:   {dark:0x38bdf8,light:0x0b63b6,glow:0.12},
+  Vein:     {dark:0xf5f5f5,light:0x161616,glow:0.12},
+  Muscle:   {dark:0x38bdf8,light:0x0b63b6,glow:0.06}
 };
 function shellMaterial(color,push){
   var m=new THREE.MeshBasicMaterial({color:color,side:THREE.BackSide,
@@ -1797,7 +1799,7 @@ var outlineMats={};
 Object.keys(HL_STYLE).forEach(function(cat){
   var st=HL_STYLE[cat];
   var thin=(cat==='Nerve'||cat==='Artery'||cat==='Vein'||cat==='Ligament');
-  var push=thin?0.0013:0.0019;
+  var push=thin?0.0032:0.0023;
   outlineMats[cat]={
     dark:shellMaterial(st.dark,push),
     light:shellMaterial(st.light,push)
@@ -1919,9 +1921,12 @@ function buildFromGLTF(gltf){
 var current=null;
 
 /* Atlas layers: each system is show / fade / hide. Selecting a structure
-   applies its category's default isolation (bones = skeleton only, etc.);
-   the layers panel lets the user bring context back. The highlighted
-   structure itself is never hidden. */
+   applies its category's default isolation (bones = skeleton only, etc.):
+   covering systems are removed, but every system that is shown stays at
+   full opacity in its natural colour, so neighbouring structures and
+   their relations remain readable. Fade is only ever a manual choice in
+   the layers panel, never the default identification state. The
+   highlighted structure itself is never hidden. */
 var SYSTEMS=[
   {cat:'Bone',plural:'Bones',color:'#e8dcc3'},
   {cat:'Muscle',plural:'Muscles',color:'#a83c28'},
@@ -1936,13 +1941,13 @@ function layerSet(bone,muscle,joint,lig,nerve,art,vein){
 }
 function defaultLayers(cat){
   switch(cat){
-    case 'Bone':     return layerSet('fade','hide','hide','hide','hide','hide','hide'); /* ghost skeleton, asked bone full */
-    case 'Muscle':   return layerSet('fade','fade','hide','hide','hide','hide','hide');
-    case 'Joint':    return layerSet('fade','hide','fade','fade','hide','hide','hide');
-    case 'Ligament': return layerSet('fade','hide','hide','fade','hide','hide','hide');
-    case 'Nerve':    return layerSet('fade','hide','hide','hide','fade','hide','hide');
-    case 'Artery':   return layerSet('fade','hide','hide','hide','hide','fade','hide');
-    case 'Vein':     return layerSet('fade','hide','hide','hide','hide','hide','fade');
+    case 'Bone':     return layerSet('show','hide','hide','hide','hide','hide','hide'); /* clean skeleton, neighbours full */
+    case 'Muscle':   return layerSet('show','show','hide','hide','hide','hide','hide');
+    case 'Joint':    return layerSet('show','hide','show','show','hide','hide','hide');
+    case 'Ligament': return layerSet('show','hide','hide','show','hide','hide','hide');
+    case 'Nerve':    return layerSet('show','hide','hide','hide','show','hide','hide');
+    case 'Artery':   return layerSet('show','hide','hide','hide','hide','show','hide');
+    case 'Vein':     return layerSet('show','hide','hide','hide','hide','hide','show');
     default:         return layerSet('show','show','show','show','show','show','show');
   }
 }
@@ -1991,7 +1996,8 @@ function contextOpacity(hlCat,cat){
   var st=layerState[cat]||'show';
   if(st==='hide')return 0;
   if(st==='fade'){
-    /* Faded context must stay readable as anatomy but never compete:
+    /* Manual Fade only (never a default): context must stay readable
+       as anatomy but never compete:
        skeleton behind nerves/vessels is only a whisper (many overlapping
        bones accumulate), while the asked structure's own system sits a
        little higher so relations can still be read. */
@@ -2015,10 +2021,10 @@ function setHighlight(s){
     if(op===0){m.visible=false;m.material.opacity=0;} /* removed, not faded */
     else m.visible=true;
     /* The asked structure keeps its own tissue colour at full opacity,
-       enlarged very slightly (6% thin, 4% large) around its centroid,
+       enlarged very slightly (8% thin, 4% large) around its centroid,
        with one clean outline. Everything else returns to true size. */
     var grow=on?((m.userData.cat==='Nerve'||m.userData.cat==='Artery'||
-      m.userData.cat==='Vein'||m.userData.cat==='Ligament')?1.06:1.04):1;
+      m.userData.cat==='Vein'||m.userData.cat==='Ligament')?1.08:1.04):1;
     m.scale.setScalar(grow);
     m.position.copy(m.userData.centroid).multiplyScalar(1-grow);
     /* Highlighted stays in the transparent pass at opacity 1 so it draws
@@ -2034,13 +2040,21 @@ function setHighlight(s){
         .multiplyScalar(light?0.92:0.85);
     }
     else{
+      /* Neighbours keep their full natural colour, texture and opacity:
+         their relations to the target are the identification clues. */
       m.material.color.copy(m.userData.baseColor);
-      if(s&&m.userData.cat===s.cat){
-        var dim=(s.cat==='Bone')?0.8:((s.cat==='Joint'||s.cat==='Ligament')?0.78:0.5);
-        m.material.color.multiplyScalar(dim);
-      }
     }
-    if(light&&!on)m.material.color.multiplyScalar(m.userData.cat==='Bone'?0.58:0.8);
+    /* Context stays at full opacity and saturation; only a slight
+       brightness step below the target (which also gets its emissive
+       lift) so thin yellow nerves are not lost against bright ivory
+       skeleton. No ghosting, desaturation or blur. Light stage tints
+       a little more so ivory bone reads against white. */
+    if(!on&&s&&layerState[m.userData.cat]!=='fade'){
+      if(light)m.material.color.multiplyScalar(m.userData.cat==='Bone'?0.72:0.88);
+      else m.material.color.multiplyScalar(
+        (m.userData.cat==='Bone'&&s.cat!=='Bone')?0.78:
+        ((s.cat==='Nerve'||s.cat==='Artery'||s.cat==='Vein')?0.82:0.88));
+    }
     /* Barely-there emissive lift in the structure's own colour so thin
        tubes do not fall to muddy black on their shadow side — no glow. */
     var hl=HL_STYLE[m.userData.cat]||HL_STYLE.Muscle;
@@ -2320,12 +2334,12 @@ function buildCatPage(cat){
   var c=CATS.filter(function(x){return x.cat===cat;})[0];
   var iso={
     Bone:'Shown as a clean skeleton — everything covering the bones is removed.',
-    Muscle:'Muscles over a faint skeleton, nerves and vessels removed.',
+    Muscle:'Muscles over the skeleton, nerves and vessels removed; neighbouring muscles stay clear.',
     Joint:'Bones and joint structures, covering muscle removed.',
     Ligament:'Bones and ligaments, covering muscle removed.',
-    Nerve:'Nerves traced over a faint skeleton, covering muscle removed.',
-    Artery:'Arteries traced over a faint skeleton, covering muscle removed.',
-    Vein:'Veins traced over a faint skeleton, covering muscle removed.'
+    Nerve:'Nerves traced over the skeleton, covering muscle removed; neighbouring nerves stay clear.',
+    Artery:'Arteries traced over the skeleton, covering muscle removed; neighbouring arteries stay clear.',
+    Vein:'Veins traced over the skeleton, covering muscle removed; neighbouring veins stay clear.'
   }[cat]||'';
   $('catLede').textContent=(c?c.sub+'. ':'')+iso+' Tap a structure to study it; use Layers on the model to bring systems back.';
   var qn=Math.min(20,items.length);
