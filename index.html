@@ -17,7 +17,7 @@
     --bg:#000000; --panel:#0d0d0d; --panel2:#141414; --panel3:#1f1f1f;
     --ink:#ffffff; --body:#cccccc; --strong:#e6e6e6; --muted:#999999; --muted-soft:#666666;
     --line:#262626; --line-strong:#3a3a3a; --focus:#c3d9f3;
-    --good:#5fa657; --warn:#d4a017; --gold:#fbbf24; --stage:#000000; --stage2:#151515;
+    --good:#5fa657; --warn:#d4a017; --gold:#fbbf24; --stage:#000000; --stage2:#0e0e0e;
     --display:"Saira Condensed","Arial Narrow",sans-serif;
     --serif:"EB Garamond",Georgia,serif;
     --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,monospace;
@@ -396,12 +396,12 @@
           <summary>Colour key &amp; model credits</summary>
           <div class="legend" aria-label="Colour legend">
             <span><i class="dot" style="background:#e8dcc3"></i>Bone</span>
-            <span><i class="dot" style="background:#b3402f"></i>Muscle</span>
+            <span><i class="dot" style="background:#a83c28"></i>Muscle</span>
             <span><i class="dot" style="background:#9db8c4"></i>Joint</span>
             <span><i class="dot" style="background:#d9c9a3"></i>Ligament</span>
-            <span><i class="dot" style="background:#f2c14e"></i>Nerve</span>
-            <span><i class="dot" style="background:#c0392b"></i>Artery</span>
-            <span><i class="dot" style="background:#3b82c4"></i>Vein</span>
+            <span><i class="dot" style="background:#eab543"></i>Nerve</span>
+            <span><i class="dot" style="background:#c1271b"></i>Artery</span>
+            <span><i class="dot" style="background:#2f6fb4"></i>Vein</span>
             <span><i class="dot" style="background:rgba(56,189,248,.28);border:2px solid #38bdf8;box-shadow:0 0 0 1.5px #14181d"></i>Highlighted</span>
           </div>
           <p>3D model: <a href="https://www.z-anatomy.com/" target="_blank" rel="noopener">Z-Anatomy</a> —
@@ -511,12 +511,12 @@
         <summary>Colour key &amp; model credits</summary>
         <div class="legend" aria-label="Colour legend">
           <span><i class="dot" style="background:#e8dcc3"></i>Bone</span>
-          <span><i class="dot" style="background:#b3402f"></i>Muscle</span>
+          <span><i class="dot" style="background:#a83c28"></i>Muscle</span>
           <span><i class="dot" style="background:#9db8c4"></i>Joint</span>
           <span><i class="dot" style="background:#d9c9a3"></i>Ligament</span>
-          <span><i class="dot" style="background:#f2c14e"></i>Nerve</span>
-          <span><i class="dot" style="background:#c0392b"></i>Artery</span>
-          <span><i class="dot" style="background:#3b82c4"></i>Vein</span>
+          <span><i class="dot" style="background:#eab543"></i>Nerve</span>
+          <span><i class="dot" style="background:#c1271b"></i>Artery</span>
+          <span><i class="dot" style="background:#2f6fb4"></i>Vein</span>
           <span><i class="dot" style="background:rgba(56,189,248,.28);border:2px solid #38bdf8;box-shadow:0 0 0 1.5px #14181d"></i>Highlighted</span>
         </div>
         <p style="margin:0">3D model: <a href="https://www.z-anatomy.com/" target="_blank" rel="noopener">Z-Anatomy</a> —
@@ -1518,7 +1518,7 @@ if('outputColorSpace' in renderer)renderer.outputColorSpace=THREE.SRGBColorSpace
 /* Neutral tone mapping keeps artery red / vein blue / nerve yellow
    saturated where ACES washed thin structures out to mud. */
 renderer.toneMapping=('NeutralToneMapping' in THREE)?THREE.NeutralToneMapping:THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.0;
+renderer.toneMappingExposure=1.07;
 container.appendChild(renderer.domElement);
 try{
   var gl=renderer.getContext();
@@ -1543,34 +1543,228 @@ controls.minDistance=0.1; controls.maxDistance=5;
 controls.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_ROTATE};
 controls.maxTargetRadius=0.6; /* panning can never lose the model */
 controls.target.set(0,0,0);
+/* On-demand rendering: the tissue shader is heavier than flat colour,
+   so frames are drawn only when something actually changes (camera,
+   flight, layer fade, highlight, theme, resize) instead of spinning
+   the GPU at full rate while the model sits still. */
+var needsRender=true;
+controls.addEventListener('change',function(){needsRender=true;});
 
-var hemi=new THREE.HemisphereLight(0xdfe8f5,0x3a2a1e,0.55); scene.add(hemi);
-var key=new THREE.DirectionalLight(0xffffff,2.35); key.position.set(2.2,3,3);
+/* Studio rig like a reference atlas plate: one warm key softbox high
+   left, a cool strip for edge definition, faint warm bounce from below,
+   everything else near black so silhouettes stay crisp. The PMREM
+   environment is a tiny hand-built studio (four emissive planes), not a
+   photographic HDRI: it is what gives muscle, nerve and vessel their wet
+   specular streak instead of a flat plastic look, and it costs one
+   small render at startup. */
+var hemi=new THREE.HemisphereLight(0xdfe8f5,0x2e2018,0.32); scene.add(hemi);
+var key=new THREE.DirectionalLight(0xfff1e0,2.7); key.position.set(1.9,2.8,2.4);
 key.castShadow=true;
 key.shadow.mapSize.set(2048,2048);
 key.shadow.camera.left=-1.15; key.shadow.camera.right=1.15;
 key.shadow.camera.top=1.15; key.shadow.camera.bottom=-1.15;
 key.shadow.camera.near=0.5; key.shadow.camera.far=9;
-key.shadow.bias=-0.0002; key.shadow.normalBias=0.015;
+key.shadow.bias=-0.0002; key.shadow.normalBias=0.012; key.shadow.radius=5;
 scene.add(key);
-var fill=new THREE.DirectionalLight(0xbcd6ff,0.45); fill.position.set(-3,0.8,2.2); scene.add(fill);
-var rim=new THREE.DirectionalLight(0xffe0b3,1.15); rim.position.set(-1.6,2.2,-3); scene.add(rim);
-/* No PMREM environment: generating one blocks startup on modest phones,
-   and the hemisphere/key/fill/rim rig already models the tissue. */
+var fill=new THREE.DirectionalLight(0xbcd6ff,0.35); fill.position.set(-3,0.6,2.2); scene.add(fill);
+var rim=new THREE.DirectionalLight(0xffe0b3,1.5); rim.position.set(-1.8,2.4,-3); scene.add(rim);
+try{
+  var pmrem=new THREE.PMREMGenerator(renderer);
+  var envScene=new THREE.Scene();
+  var room=new THREE.Mesh(new THREE.SphereGeometry(20,16,12),
+    new THREE.MeshBasicMaterial({side:THREE.BackSide}));
+  room.material.color.setRGB(0.012,0.012,0.016);
+  envScene.add(room);
+  function softbox(w,h,hex,intensity,x,y,z){
+    var m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial());
+    m.material.color.set(hex).multiplyScalar(intensity);
+    m.position.set(x,y,z); m.lookAt(0,0,0); envScene.add(m);
+  }
+  softbox(7,3.5,0xfff2e2,5.0,-4,5,3);    /* warm key softbox */
+  softbox(1.4,7,0xcfe4ff,2.4,5,1,-2);    /* cool strip: rim streaks */
+  softbox(9,2.5,0xffe2c0,0.65,0,-5,2);   /* warm floor bounce */
+  softbox(6,6,0xffffff,0.32,1,2,-6);     /* faint back wash */
+  scene.environment=pmrem.fromScene(envScene,0.06).texture;
+  pmrem.dispose();
+}catch(e){/* lights alone still model the tissue */}
 
 var limb=new THREE.Group(); scene.add(limb);
 var allMeshes=[],meshById={};
 var modelLoaded=false;
 var CAT_COLORS={
-  Bone:{base:0xead9b8,muted:0xb3a37f,rough:0.58,env:0.35},
-  Muscle:{base:0x9c3524,muted:0x653026,rough:0.5,env:0.45},
-  Joint:{base:0xa9c6d2,muted:0x6d858f,rough:0.36,env:0.5},
-  Ligament:{base:0xe0cfa6,muted:0xa69572,rough:0.55,env:0.4},
-  Nerve:{base:0xf6c93c,muted:0xb08a2e,rough:0.34,env:0.55},
-  Artery:{base:0xd92c1e,muted:0x8f3527,rough:0.28,env:0.6},
-  Vein:{base:0x2e7fd6,muted:0x3d6285,rough:0.26,env:0.6}
+  Bone:{base:0xe9dcbf,muted:0xb3a37f,rough:0.62,env:0.38},
+  Muscle:{base:0x7e2a1c,muted:0x5d2d24,rough:0.46,env:0.6},
+  Joint:{base:0xa9c6d2,muted:0x6d858f,rough:0.32,env:0.6},
+  Ligament:{base:0xe2d2ab,muted:0xa69572,rough:0.55,env:0.45},
+  Nerve:{base:0xeab543,muted:0xb08a2e,rough:0.38,env:0.7},
+  Artery:{base:0xc1271b,muted:0x8f3527,rough:0.3,env:0.75},
+  Vein:{base:0x2f6fb4,muted:0x3d6285,rough:0.3,env:0.75}
 };
 function shade(hex,amt){var c=new THREE.Color(hex);c.offsetHSL(0,0,amt);return c;}
+function hash01(n){var x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);}
+
+/* ---------- procedural tissue shading ----------
+   The Z-Anatomy/BodyParts3D source ships geometry only: no UVs, no
+   texture maps, one flat colour per system. That flatness — not the
+   geometry — is why it cannot look like a commercial atlas, whose
+   realism is mostly painted fibre/tendon texture. So the texture is
+   synthesised in the shader, in object space, per structure:
+   each mesh's long axis is found by PCA at load, and fibre noise is
+   stretched along that axis (fast variation across, slow along), which
+   lays fine longitudinal striations following each muscle, nerve and
+   ligament the way real fascicles run. Muscle bellies blend to pale
+   tendon/aponeurosis near their attachment ends with an irregular
+   edge; bone gets ivory mottling and pores; vessels stay smooth with
+   only a faint longitudinal grain under a wet clearcoat. The same
+   height field perturbs the normal, so striations catch the key light
+   instead of reading as printed stripes. All of it is relative to the
+   material colour, so highlight / faded-context / light-mode tinting
+   in setHighlight keeps working exactly as before. */
+var TISSUE_KIND={Muscle:0,Bone:1,Ligament:2,Joint:3,Nerve:4,Artery:5,Vein:5};
+var TISSUE_FREQ_K={Muscle:4.2,Bone:2.2,Ligament:4.5,Joint:2.0,Nerve:3.5,Artery:2.5,Vein:2.5};
+var TISSUE_BUMP_K={Muscle:0.45,Bone:0.22,Ligament:0.45,Joint:0.2,Nerve:0.4,Artery:0.18,Vein:0.18};
+var TISSUE_FRAG_HEAD=[
+ 'uniform vec3 uAxis;uniform vec3 uPerp1;uniform vec3 uPerp2;uniform vec3 uCenter;',
+ 'uniform float uMid;uniform float uHalfLen;uniform float uFreq;uniform float uSeed;',
+ 'uniform float uKind;uniform float uBump;uniform vec3 uBase;',
+ 'varying vec3 vObjPos;',
+ 'float gHeight;float gFibre;float gEnd;',
+ 'float thash(vec3 p){p=fract(p*0.3183099+vec3(0.1,0.17,0.13));p*=17.0;',
+ ' return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}',
+ 'float tnoise(vec3 p){vec3 i=floor(p);vec3 f=fract(p);f=f*f*(3.0-2.0*f);',
+ ' return mix(mix(mix(thash(i),thash(i+vec3(1.,0.,0.)),f.x),',
+ '                mix(thash(i+vec3(0.,1.,0.)),thash(i+vec3(1.,1.,0.)),f.x),f.y),',
+ '            mix(mix(thash(i+vec3(0.,0.,1.)),thash(i+vec3(1.,0.,1.)),f.x),',
+ '                mix(thash(i+vec3(0.,1.,1.)),thash(i+vec3(1.,1.,1.)),f.x),f.y),f.z);}'
+].join('\n');
+var TISSUE_COLOR=[
+ '#include <color_fragment>',
+ '{',
+ ' vec3 rel=vObjPos-uCenter;',
+ ' float along=dot(rel,uAxis);',
+ ' float pa=dot(rel,uPerp1);float pb=dot(rel,uPerp2);',
+ ' float t=clamp((along-uMid)/max(uHalfLen,1e-5),-1.2,1.2);',
+ ' float F=uFreq;',
+ ' float n1=tnoise(vec3(pa*F,pb*F,along*F*0.055+uSeed*37.0));',
+ ' float n2=tnoise(vec3(pa*F*2.9+13.1,pb*F*2.9+7.7,along*F*0.16+uSeed*61.0));',
+ ' float streak=0.5+0.5*sin((pa*0.82+pb*0.57)*F*3.4+n1*7.0+uSeed*40.0);',
+ ' float fibre=n1*0.62+n2*0.38;',
+ ' gFibre=fibre;',
+ ' gEnd=smoothstep(0.62,0.98,abs(t)+(n1-0.5)*0.22);',
+ ' float lumScale=clamp(dot(diffuseColor.rgb,vec3(0.3333))/max(dot(uBase,vec3(0.3333)),1e-4),0.0,1.25);',
+ /* faded context keeps only part of the texture contrast, so the
+    background anatomy stays quiet and the target carries the detail */
+ ' float contrast=mix(0.3,1.0,smoothstep(0.35,1.0,lumScale));',
+ ' fibre=0.5+(fibre-0.5)*contrast;streak=0.5+(streak-0.5)*contrast;gFibre=fibre;',
+ ' if(uKind<0.5){', /* muscle: deep red fascicles, pale tendon at the ends */
+ '   vec3 deep=diffuseColor.rgb*vec3(0.58,0.44,0.47);',
+ '   vec3 lit=diffuseColor.rgb*vec3(1.13,1.01,0.97);',
+ '   vec3 c=mix(deep,lit,fibre);',
+ '   c*=0.9+0.14*streak;',
+ '   vec3 tendon=vec3(0.94,0.87,0.73)*lumScale*(0.88+0.2*n2)*(0.94+0.09*streak);',
+ '   c=mix(c,tendon,gEnd*0.85*mix(0.35,1.0,contrast));',
+ '   diffuseColor.rgb=c;',
+ '   gHeight=fibre*0.7+streak*0.3-gEnd*0.25;',
+ ' }else if(uKind<1.5){', /* bone: ivory mottling, darker pores */
+ '   float mottle=tnoise(vec3(pa*F,pb*F,along*F*0.5+uSeed*23.0));',
+ '   float pore=tnoise(vec3(pa*F*3.0,pb*F*3.0,along*F*3.0+uSeed*11.0));',
+ '   vec3 c=diffuseColor.rgb*(1.0+(-0.11+0.2*mottle)*contrast);',
+ '   c=mix(c,c*vec3(0.8,0.72,0.6),smoothstep(0.78,0.97,pore)*0.35*contrast);',
+ '   diffuseColor.rgb=c;gHeight=mottle*0.6+pore*0.4;',
+ ' }else if(uKind<2.5){', /* ligament: pale longitudinal fibres */
+ '   diffuseColor.rgb*=(0.8+0.32*fibre)*(0.92+0.11*streak);',
+ '   gHeight=fibre*0.6+streak*0.4;',
+ ' }else if(uKind<3.5){', /* cartilage: smooth, faint clouding */
+ '   diffuseColor.rgb*=0.91+0.15*n1;gHeight=n1*0.3;',
+ ' }else if(uKind<4.5){', /* nerve: golden fascicles */
+ '   diffuseColor.rgb*=(0.78+0.36*fibre)*(0.91+0.13*streak);',
+ '   gHeight=fibre*0.7+streak*0.3;',
+ ' }else{', /* artery / vein: smooth wall, faint grain only */
+ '   diffuseColor.rgb*=(0.89+0.17*fibre)*(0.97+0.05*streak);',
+ '   gHeight=fibre*0.35;',
+ ' }',
+ '}'
+].join('\n');
+var TISSUE_ROUGH=[
+ '#include <roughnessmap_fragment>',
+ 'roughnessFactor=clamp(roughnessFactor+(gFibre-0.5)*0.16-(uKind<0.5?gEnd*0.14:0.0),0.08,1.0);'
+].join('\n');
+var TISSUE_NORMAL=[
+ '#include <normal_fragment_maps>',
+ '{',
+ ' float dHdx=dFdx(gHeight)*uBump;',
+ ' float dHdy=dFdy(gHeight)*uBump;',
+ ' vec3 vSigmaX=dFdx(-vViewPosition);',
+ ' vec3 vSigmaY=dFdy(-vViewPosition);',
+ ' vec3 R1=cross(vSigmaY,normal);',
+ ' vec3 R2=cross(normal,vSigmaX);',
+ ' float fDet=dot(vSigmaX,R1);',
+ ' vec3 vGrad=sign(fDet)*(dHdx*R1+dHdy*R2);',
+ ' normal=normalize(abs(fDet)*normal-vGrad);',
+ '}'
+].join('\n');
+function addTissueShader(material,cat,baseColor,axisInfo,seed){
+  var freq=Math.max(60,Math.min(1800,
+    (TISSUE_FREQ_K[cat]||3)/Math.max(axisInfo.crossRMS,1e-4)));
+  var uniforms={
+    uAxis:{value:axisInfo.axis},uPerp1:{value:axisInfo.perp1},
+    uPerp2:{value:axisInfo.perp2},uCenter:{value:axisInfo.center},
+    uMid:{value:axisInfo.mid},uHalfLen:{value:axisInfo.halfLen},
+    uFreq:{value:freq},uSeed:{value:seed},
+    uKind:{value:(cat in TISSUE_KIND)?TISSUE_KIND[cat]:0},
+    uBump:{value:(TISSUE_BUMP_K[cat]||0.3)/freq},
+    uBase:{value:baseColor.clone()}
+  };
+  material.onBeforeCompile=function(shader){
+    for(var k in uniforms)shader.uniforms[k]=uniforms[k];
+    shader.vertexShader=('varying vec3 vObjPos;\n'+shader.vertexShader)
+      .replace('#include <begin_vertex>','#include <begin_vertex>\n vObjPos=position;');
+    shader.fragmentShader=(TISSUE_FRAG_HEAD+'\n'+shader.fragmentShader)
+      .replace('#include <color_fragment>',TISSUE_COLOR)
+      .replace('#include <roughnessmap_fragment>',TISSUE_ROUGH)
+      .replace('#include <normal_fragment_maps>',TISSUE_NORMAL);
+  };
+  /* one shared program for every structure; only uniforms differ */
+  material.customProgramCacheKey=function(){return 'tissue1';};
+  return material;
+}
+/* Principal axis of a mesh by PCA over sampled vertices, plus the
+   extent along it and the RMS cross-section radius: the fibre
+   direction, attachment ends and striation scale for the shader. */
+function principalAxis(posAttr,centroid,dims){
+  var arr=posAttr.array,count=posAttr.count;
+  var stride=Math.max(1,Math.floor(count/600));
+  var xx=0,xy=0,xz=0,yy=0,yz=0,zz=0,n=0;
+  for(var i=0;i<count;i+=stride){
+    var dx=arr[i*3]-centroid.x,dy=arr[i*3+1]-centroid.y,dz=arr[i*3+2]-centroid.z;
+    xx+=dx*dx;xy+=dx*dy;xz+=dx*dz;yy+=dy*dy;yz+=dy*dz;zz+=dz*dz;n++;
+  }
+  var axis=new THREE.Vector3(dims[0]>=dims[1]&&dims[0]>=dims[2]?1:0,
+    dims[1]>dims[0]&&dims[1]>=dims[2]?1:0,dims[2]>dims[0]&&dims[2]>dims[1]?1:0);
+  for(var it=0;it<40;it++){
+    var vx=xx*axis.x+xy*axis.y+xz*axis.z;
+    var vy=xy*axis.x+yy*axis.y+yz*axis.z;
+    var vz=xz*axis.x+yz*axis.y+zz*axis.z;
+    var len=Math.sqrt(vx*vx+vy*vy+vz*vz);
+    if(len<1e-12)break;
+    axis.set(vx/len,vy/len,vz/len);
+  }
+  var helper=Math.abs(axis.y)<0.9?new THREE.Vector3(0,1,0):new THREE.Vector3(1,0,0);
+  var perp1=new THREE.Vector3().crossVectors(axis,helper).normalize();
+  var perp2=new THREE.Vector3().crossVectors(axis,perp1).normalize();
+  var mn=1e9,mx=-1e9,perpSum=0;
+  for(var j=0;j<count;j++){
+    var rx=arr[j*3]-centroid.x,ry=arr[j*3+1]-centroid.y,rz=arr[j*3+2]-centroid.z;
+    var a=rx*axis.x+ry*axis.y+rz*axis.z;
+    if(a<mn)mn=a; if(a>mx)mx=a;
+    var p1=rx*perp1.x+ry*perp1.y+rz*perp1.z;
+    var p2=rx*perp2.x+ry*perp2.y+rz*perp2.z;
+    perpSum+=p1*p1+p2*p2;
+  }
+  return {axis:axis,perp1:perp1,perp2:perp2,center:centroid.clone(),
+    mid:(mn+mx)/2,halfLen:Math.max((mx-mn)/2,1e-4),
+    crossRMS:Math.sqrt(perpSum/Math.max(count,1))};
+}
 
 /* Clean atlas highlight: the asked structure keeps its natural system
    colour and gets ONE thin outline only — no tint shell, no second halo,
@@ -1647,15 +1841,6 @@ function buildFromGLTF(gltf){
     geo.applyMatrix4(src.matrixWorld);
     geo.computeBoundingBox();
     var cc=CAT_COLORS[st.cat]||CAT_COLORS.Muscle;
-    var vary=((idx*37)%11-5)*0.008;
-    var material=new THREE.MeshStandardMaterial({
-      color:shade(cc.base,vary),roughness:Math.min(0.78,cc.rough+0.1),metalness:0,
-      envMapIntensity:cc.env,
-      side:(st.cat==='Ligament'||st.cat==='Joint')?THREE.DoubleSide:THREE.FrontSide,
-      transparent:false,opacity:1});
-    var mesh=new THREE.Mesh(geo,material);
-    mesh.castShadow=(st.cat==='Muscle'||st.cat==='Bone');
-    mesh.receiveShadow=true;
     var bb=geo.boundingBox;
     var center=bb.getCenter(new THREE.Vector3());
     var dims=[bb.max.x-bb.min.x,bb.max.y-bb.min.y,bb.max.z-bb.min.z];
@@ -1673,10 +1858,44 @@ function buildFromGLTF(gltf){
       if(d2<best){best=d2;anchor.set(arr[j*3],arr[j*3+1],arr[j*3+2]);}
     }
     if(sampled)centroid.multiplyScalar(1/sampled);else centroid.copy(center);
+    /* per-structure colour variation so neighbouring muscles/bones are
+       not one identical flat red/ivory, seeded so it is stable */
+    var seed=hash01(idx+1);
+    var baseColor=new THREE.Color(cc.base);
+    baseColor.offsetHSL((hash01(idx+101)-0.5)*0.016,
+      (hash01(idx+201)-0.5)*0.1,(seed-0.5)*0.07);
+    var mutedColor=new THREE.Color(cc.muted);
+    mutedColor.offsetHSL((hash01(idx+101)-0.5)*0.016,
+      (hash01(idx+201)-0.5)*0.1,(seed-0.5)*0.07);
+    /* wet soft tissue gets a clearcoat sheen layer; bone stays matte */
+    var wet={Muscle:[0.5,0.48],Joint:[0.55,0.35],Ligament:[0.18,0.5],
+      Nerve:[0.45,0.4],Artery:[0.65,0.3],Vein:[0.65,0.3]}[st.cat];
+    var material;
+    if(wet){
+      material=new THREE.MeshPhysicalMaterial({
+        color:baseColor.clone(),roughness:cc.rough,metalness:0,
+        clearcoat:wet[0],clearcoatRoughness:wet[1],
+        specularIntensity:0.55,envMapIntensity:cc.env,
+        side:(st.cat==='Ligament'||st.cat==='Joint')?THREE.DoubleSide:THREE.FrontSide,
+        transparent:false,opacity:1});
+      if(st.cat==='Muscle'){
+        material.sheen=0.25;material.sheenRoughness=0.55;
+        material.sheenColor=new THREE.Color(0xb5503c);
+      }
+    }else{
+      material=new THREE.MeshStandardMaterial({
+        color:baseColor.clone(),roughness:cc.rough,metalness:0,
+        envMapIntensity:cc.env,transparent:false,opacity:1});
+    }
+    addTissueShader(material,st.cat,baseColor,
+      principalAxis(pa,centroid,dims),seed);
+    var mesh=new THREE.Mesh(geo,material);
+    mesh.castShadow=(st.cat==='Muscle'||st.cat==='Bone');
+    mesh.receiveShadow=true;
     geo.boundingSphere=new THREE.Sphere(center.clone(),
       Math.sqrt(dims[0]*dims[0]+dims[1]*dims[1]+dims[2]*dims[2])/2);
     mesh.userData={sid:st.id,cat:st.cat,
-      baseColor:shade(cc.base,vary),mutedColor:shade(cc.muted,vary),
+      baseColor:baseColor,mutedColor:mutedColor,
       center:center,centroid:centroid,radius:geo.boundingSphere.radius,
       targetOpacity:1,outline:null};
     mesh.renderOrder=1;
@@ -1705,12 +1924,12 @@ var current=null;
    structure itself is never hidden. */
 var SYSTEMS=[
   {cat:'Bone',plural:'Bones',color:'#e8dcc3'},
-  {cat:'Muscle',plural:'Muscles',color:'#b3402f'},
+  {cat:'Muscle',plural:'Muscles',color:'#a83c28'},
   {cat:'Joint',plural:'Joints',color:'#9db8c4'},
   {cat:'Ligament',plural:'Ligaments',color:'#d9c9a3'},
-  {cat:'Nerve',plural:'Nerves',color:'#f2c14e'},
-  {cat:'Artery',plural:'Arteries',color:'#c0392b'},
-  {cat:'Vein',plural:'Veins',color:'#3b82c4'}
+  {cat:'Nerve',plural:'Nerves',color:'#eab543'},
+  {cat:'Artery',plural:'Arteries',color:'#c1271b'},
+  {cat:'Vein',plural:'Veins',color:'#2f6fb4'}
 ];
 function layerSet(bone,muscle,joint,lig,nerve,art,vein){
   return {Bone:bone,Muscle:muscle,Joint:joint,Ligament:lig,Nerve:nerve,Artery:art,Vein:vein};
@@ -1841,6 +2060,7 @@ function setHighlight(s){
     else if(m.userData.outline)m.userData.outline.visible=false;
   });
   renderer.shadowMap.needsUpdate=true;
+  needsRender=true;
 }
 
 /* ---------- atlas name label with leader line ---------- */
@@ -2576,10 +2796,10 @@ function applyTheme(dark){
   document.body.setAttribute('data-theme',dark?'dark':'light');
   $('themeBtn').setAttribute('aria-pressed',dark);
   renderer.setClearColor(0x000000,0);
-  renderer.toneMappingExposure=dark?1.0:0.98;
-  hemi.intensity=dark?0.55:0.8;
-  key.intensity=dark?2.35:2.15;
-  rim.intensity=dark?1.15:0.85;
+  renderer.toneMappingExposure=dark?1.07:1.0;
+  hemi.intensity=dark?0.32:0.65;
+  key.intensity=dark?2.7:2.3;
+  rim.intensity=dark?1.5:1.0;
   /* outline colour is per-system/theme (HL_STYLE) and set in
      setHighlight below, which applyTheme re-runs. */
   allMeshes.forEach(function(m){
@@ -2587,6 +2807,7 @@ function applyTheme(dark){
     m.material.envMapIntensity=cc.env*(dark?1:1.35);
   });
   renderer.shadowMap.needsUpdate=true;
+  needsRender=true;
   if(allMeshes.length)setHighlight(current);
 }
 var dark=true;
@@ -2599,6 +2820,7 @@ function resize(){
   applyPixelRatio();
   renderer.setSize(w,h);
   camera.aspect=w/h;camera.updateProjectionMatrix();
+  needsRender=true;
 }
 window.addEventListener('resize',resize);resize();
 function fitViewport(){
@@ -2641,8 +2863,7 @@ function animate(){
   try{
     var now=performance.now();var rawDt=(now-lastT)/1000;
     var dt=Math.min(rawDt,0.05);lastT=now;elapsed+=dt;
-    adaptQuality(Math.min(rawDt,5));
-    if(flight){
+    if(flight){needsRender=true;
       flight.t+=Math.min(rawDt,0.25)/flight.dur;
       var k=Math.min(flight.t,1);
       var e=k*k*k*(k*(k*6-15)+10);
@@ -2657,14 +2878,19 @@ function animate(){
       var target=m.userData.targetOpacity,cur=m.material.opacity;
       if(Math.abs(target-cur)>0.004){
         m.material.opacity=cur+(target-cur)*Math.min(1,dt*7);
+        needsRender=true; /* layer fade still settling */
       }else m.material.opacity=target;
       m.material.transparent=m.material.opacity<0.99||m.renderOrder===6;
       m.material.depthWrite=m.material.opacity>0.92;
       m.visible=target>0||m.material.opacity>0.02;
     });
-    controls.update();
-    updateLabelPosition();
-    renderer.render(scene,camera);
+    controls.update(); /* damping movement fires 'change' -> needsRender */
+    if(needsRender){
+      adaptQuality(Math.min(rawDt,5));
+      updateLabelPosition();
+      renderer.render(scene,camera);
+      needsRender=false;
+    }
   }catch(err){
     errBox.style.display='block';
     errBox.textContent='3D rendering error: '+err.message;
