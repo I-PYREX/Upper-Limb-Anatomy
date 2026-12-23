@@ -460,7 +460,7 @@
           <span class="lp-title">Atlas layers</span>
           <button id="layersClose" type="button" aria-label="Close layers panel">×</button>
         </div>
-        <p class="lp-note">Show, fade or remove each system. The arrowed structure always stays visible.</p>
+        <p class="lp-note">Show, fade or remove each system. The arrowed structure always stays visible; anything covering it is removed automatically.</p>
         <div id="layersRows"></div>
         <div class="lp-actions">
           <button id="lpIsolateBtn" type="button" aria-pressed="false">Isolate selected</button>
@@ -473,7 +473,7 @@
       <div id="quizUI" class="card">
         <div class="card-label"><span><span id="qCatLabel">Structure</span> · <span id="qCat"></span></span><span class="drag">Drag to rotate</span></div>
         <h2 class="q-title" id="question">Name the arrowed <span class="cat" id="qCatWord">structure</span></h2>
-        <p class="sub">The arrow points to it — shown in its own colour, enlarged slightly; surrounding structures stay clear so you can read its relations. Spelling slips are forgiven.</p>
+        <p class="sub">The arrow points to it — anything covering it is removed so the structure itself is visible; neighbours stay clear so you can read its relations. Spelling slips are forgiven.</p>
         <form id="answerRow" autocomplete="off">
           <input id="answer" type="text" placeholder="Type the name…" aria-label="Your answer"
                  autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
@@ -1936,6 +1936,7 @@ function buildFromGLTF(gltf){
     mesh.userData={sid:st.id,cat:st.cat,
       baseColor:baseColor,mutedColor:mutedColor,
       center:center,centroid:centroid,radius:geo.boundingSphere.radius,
+      bbMin:bb.min.clone(),bbMax:bb.max.clone(),
       targetOpacity:1,outline:null};
     mesh.renderOrder=1;
     limb.add(mesh);allMeshes.push(mesh);
@@ -1991,6 +1992,14 @@ function defaultLayers(cat){
 }
 var layerState=defaultLayers(null);
 var isolateSelected=false;
+/* Structures found (by raycast, below) to be covering the asked /
+   selected structure from the current camera: only these are removed,
+   atlas-dissection style, so a deep structure (rhomboid major
+   under trapezius, a plexus trunk under the clavicle) is genuinely
+   visible and the arrow tip lands on it — never on the covering
+   structure. Non-blocking neighbours stay clear and full colour. */
+var occluderIds={};
+var OCCLUDER_OPACITY=0; /* removed outright: a transparent ghost of a big muscle is costly to render and still tints the target */
 function syncLayerUI(){
   document.querySelectorAll('#layersRows button[data-cat]').forEach(function(b){
     b.setAttribute('aria-pressed',layerState[b.getAttribute('data-cat')]===b.getAttribute('data-state'));
@@ -2021,6 +2030,7 @@ function buildLayersPanel(){
         layerState[sys.cat]=state;
         isolateSelected=false; /* bringing a system back ends isolation */
         syncLayerUI();sndClick();setHighlight(current);
+        updateOcclusion(true); /* a system brought back may cover it */
       });
       seg.appendChild(b);
     });
@@ -2048,16 +2058,29 @@ function contextOpacity(hlCat,cat){
 }
 function setHighlight(s){
   current=s;
+  if(!s){occluderIds={};visibleTipSamples=null;}
   var hlIds={};
   if(s)s.meshIds.forEach(function(id){hlIds[id]=true;});
   var light=document.body.getAttribute('data-theme')==='light';
   allMeshes.forEach(function(m){
     var on=!!(s&&m.userData.sid&&hlIds[m.userData.sid]);
     var op=on?1:contextOpacity(s?s.cat:null,m.userData.cat);
+    /* a covering structure is removed outright (a manual
+       Layers hide / isolate still wins and removes it outright) */
+    var occluding=!on&&!!occluderIds[m.userData.sid];
+    if(occluding)op=Math.min(op,OCCLUDER_OPACITY);
     if(light&&op>0&&op<1)op=Math.min(0.3,op+0.06);
     m.userData.targetOpacity=op;
     if(op===0){m.visible=false;m.material.opacity=0;} /* removed, not faded */
-    else m.visible=true;
+    else{
+      /* A structure coming back (system shown again, covering muscle
+         restored) appears at full opacity at once: fading a whole
+         system in through transparency is heavy overdraw and lags,
+         and dissection steps are instant anyway. Structures already
+         visible still animate to a manual Layers fade. */
+      if(!m.visible)m.material.opacity=op;
+      m.visible=true;
+    }
     /* The asked structure keeps its own tissue colour at full opacity,
        enlarged very slightly (8% thin, 4% large) around its centroid,
        with one clean outline. Everything else returns to true size. */
@@ -2071,7 +2094,7 @@ function setHighlight(s){
        interior with its exact own colour, leaving only the thin edge. */
     m.material.transparent=op<0.99||on;
     if(on)m.material.color.copy(m.userData.baseColor);
-    else if(s&&layerState[m.userData.cat]==='fade'&&!isolateSelected){
+    else if(s&&(occluding||layerState[m.userData.cat]==='fade')&&!isolateSelected){
       /* desaturate + darken faded context so only the target carries
          full system colour */
       m.material.color.copy(m.userData.mutedColor)
@@ -2088,7 +2111,7 @@ function setHighlight(s){
        lift) so thin yellow nerves are not lost against bright ivory
        skeleton. No ghosting, desaturation or blur. Light stage tints
        a little more so ivory bone reads against white. */
-    if(!on&&s&&layerState[m.userData.cat]!=='fade'){
+    if(!on&&s&&!occluding&&layerState[m.userData.cat]!=='fade'){
       if(light)m.material.color.multiplyScalar(m.userData.cat==='Bone'?0.72:0.88);
       else m.material.color.multiplyScalar(
         (m.userData.cat==='Bone'&&s.cat!=='Bone')?0.78:
@@ -2118,6 +2141,222 @@ function setHighlight(s){
   updateMarker(true);
 }
 
+/* ---------- occlusion: dissect away whatever covers the target ----------
+   The arrow must never point through a covering structure at one that
+   cannot be seen (rhomboid major lies deep to trapezius: pointing at
+   the trapezius surface and calling it rhomboid is simply wrong).
+   So before a question/study view is shown — and again, throttled,
+   as the model rotates — rays are cast from the camera to a spread of
+   surface points on the target. Any structure that blocks a
+   substantial share of those points (or the centre point) is removed,
+   like an atlas dissection; the check then repeats
+   with it removed, so layered coverings (trapezius, then rhomboid
+   minor) peel away in turn. Everything not actually in the way stays
+   clear and naturally coloured, and a removed structure is restored
+   as soon as rotation moves it out of the line of sight. The arrow
+   tip is then chosen only from points verified unblocked, so it
+   always lands on the visible surface of the asked structure.
+   Manual Layers choices still work: hidden/faded systems are already
+   out of the way and are never brought back by this; a system the
+   user shows stays shown except for the one structure covering the
+   target. Cost is bounded (a handful of rays, stride-sampled
+   triangles, early exit) so rotation does not lag. */
+var visibleTipSamples=null; /* target surface points verified visible */
+var occLastDir=null,occLastSid=null,occLastLayerKey='',occLastAt=0;
+var occCheckPending=false;
+function occLayerKey(){
+  return (isolateSelected?'iso|':'')+
+    SYSTEMS.map(function(sys){return layerState[sys.cat];}).join(',');
+}
+/* Any-hit ray test against one mesh. Non-target meshes sit at scale 1
+   with no offset, so geometry coordinates are world coordinates.
+   Triangles are stride-sampled (max ~900 tested) — plenty to catch a
+   covering muscle/bone sheet, and the first hit ends the test. */
+function rayHitsMesh(mesh,origin,dir,maxDist){
+  var geo=mesh.geometry;if(!geo)return false;
+  var pos=geo.getAttribute('position');if(!pos)return false;
+  var arr=pos.array,idx=geo.getIndex();
+  var triCount=idx?idx.count/3:pos.count/3;
+  var stride=Math.max(1,Math.floor(triCount/900));
+  var ox=origin.x,oy=origin.y,oz=origin.z;
+  var dx=dir.x,dy=dir.y,dz=dir.z;
+  for(var t=0;t<triCount;t+=stride){
+    var i0,i1,i2;
+    if(idx){var ia=idx.array;i0=ia[t*3]*3;i1=ia[t*3+1]*3;i2=ia[t*3+2]*3;}
+    else{i0=t*9;i1=t*9+3;i2=t*9+6;}
+    var ax=arr[i0],ay=arr[i0+1],az=arr[i0+2];
+    var e1x=arr[i1]-ax,e1y=arr[i1+1]-ay,e1z=arr[i1+2]-az;
+    var e2x=arr[i2]-ax,e2y=arr[i2+1]-ay,e2z=arr[i2+2]-az;
+    var px=dy*e2z-dz*e2y,py=dz*e2x-dx*e2z,pz=dx*e2y-dy*e2x;
+    var det=e1x*px+e1y*py+e1z*pz;
+    if(det>-1e-12&&det<1e-12)continue;
+    var inv=1/det;
+    var tx=ox-ax,ty=oy-ay,tz=oz-az;
+    var u=(tx*px+ty*py+tz*pz)*inv;
+    if(u<-0.001||u>1.001)continue;
+    var qx=ty*e1z-tz*e1y,qy=tz*e1x-tx*e1z,qz=tx*e1y-ty*e1x;
+    var v=(dx*qx+dy*qy+dz*qz)*inv;
+    if(v<-0.001||u+v>1.001)continue;
+    var dist=(e2x*qx+e2y*qy+e2z*qz)*inv;
+    if(dist>0.0015&&dist<maxDist)return true;
+  }
+  return false;
+}
+function computeOccluders(s,camPos){
+  var mesh=s.meshes&&s.meshes[0];
+  if(!mesh)return null;
+  var centroid=mesh.userData.centroid,grow=mesh.userData.grow||1;
+  var samples=[];
+  try{samples=arrowSamples(s)||[];}catch(e){samples=[];}
+  if(!samples.length)return null;
+  /* camera-facing surface points, at the enlarged highlight size */
+  var pool=[];
+  for(var i=0;i<samples.length;i++){
+    var sm=samples[i];
+    var p=centroid.clone().addScaledVector(
+      sm.p.clone().sub(centroid),grow);
+    var toCam=camPos.clone().sub(p),len=toCam.length();
+    if(len<1e-9)continue;
+    if(sm.n.dot(toCam)/len>0.15)pool.push({sm:sm,p:p});
+  }
+  if(!pool.length)return null; /* turned fully away: keep last state */
+  /* Spread test points over the visible face: the centre point plus
+     one per cell of a 3x3 screen-space grid over the facing surface. */
+  var fwd=s.focus.clone().sub(camPos).normalize();
+  var right=new THREE.Vector3().crossVectors(fwd,new THREE.Vector3(0,1,0));
+  if(right.lengthSq()<1e-6)right.set(1,0,0);
+  right.normalize();
+  var up=new THREE.Vector3().crossVectors(right,fwd);
+  var minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+  pool.forEach(function(it){
+    var rel=it.p.clone().sub(camPos);
+    var depth=Math.max(rel.dot(fwd),1e-4);
+    it.sx=rel.dot(right)/depth;it.sy=rel.dot(up)/depth;
+    if(it.sx<minX)minX=it.sx;if(it.sx>maxX)maxX=it.sx;
+    if(it.sy<minY)minY=it.sy;if(it.sy>maxY)maxY=it.sy;
+  });
+  var chosen=[],used={};
+  function addChosen(it){if(it&&!used[it.sm.p.x+'|'+it.sm.p.y+'|'+it.sm.p.z]){
+    used[it.sm.p.x+'|'+it.sm.p.y+'|'+it.sm.p.z]=true;chosen.push(it);}}
+  var centreIt=null;
+  pool.forEach(function(it){
+    if(!centreIt||it.sm.d<centreIt.sm.d)centreIt=it;
+  });
+  addChosen(centreIt); /* chosen[0] is the centre point */
+  for(var gy=0;gy<3;gy++)for(var gx=0;gx<3;gx++){
+    var cx=minX+(maxX-minX)*(gx+0.5)/3,cy=minY+(maxY-minY)*(gy+0.5)/3;
+    var bestIt=null,bestD=1e18;
+    pool.forEach(function(it){
+      var d=(it.sx-cx)*(it.sx-cx)+(it.sy-cy)*(it.sy-cy);
+      if(d<bestD){bestD=d;bestIt=it;}
+    });
+    addChosen(bestIt);
+  }
+  /* Candidates: shown structures (manual hide/fade already clears the
+     view) whose bounding sphere comes near the camera-to-target line,
+     nearest first so the covering structure is found early. */
+  var targetIds={};
+  s.meshIds.forEach(function(id){targetIds[id]=true;});
+  var seg= s.focus.clone().sub(camPos),segLen=seg.length()||1;
+  seg.multiplyScalar(1/segLen);
+  var candidates=allMeshes.filter(function(m){
+    if(!m.userData.sid||targetIds[m.userData.sid])return false;
+    if(contextOpacity(s.cat,m.userData.cat)<=0.35)return false;
+    var rel=m.userData.center.clone().sub(camPos);
+    var t=Math.max(0,Math.min(segLen,rel.dot(seg)));
+    var near=camPos.clone().addScaledVector(seg,t);
+    return near.distanceTo(m.userData.center)<
+      m.userData.radius+s.radius*0.85;
+  });
+  candidates.sort(function(a,b){
+    return (a.userData.center.distanceTo(camPos)-a.userData.radius)-
+           (b.userData.center.distanceTo(camPos)-b.userData.radius);
+  });
+  var eps=Math.min(0.004,Math.max(0.0025,s.radius*0.03));
+  var faded={},tipSamples=null;
+  for(var round=0;round<4;round++){
+    var counts={},centreBlocker=null,unblocked=[];
+    chosen.forEach(function(it,ci){
+      var dir=it.p.clone().sub(camPos),dist=dir.length();
+      dir.multiplyScalar(1/Math.max(dist,1e-9));
+      var blocker=null;
+      for(var c=0;c<candidates.length;c++){
+        var cand=candidates[c];
+        if(faded[cand.userData.sid])continue;
+        /* bounding-box slab pretest before touching triangles: much
+           tighter than a sphere for flat muscles, so most candidates
+           are rejected without a triangle scan */
+        var mn=cand.userData.bbMin,mx=cand.userData.bbMax;
+        var tNear=0.0015,tFar=dist-eps,miss=false;
+        var axes=[['x',camPos.x,dir.x],['y',camPos.y,dir.y],['z',camPos.z,dir.z]];
+        for(var a=0;a<3;a++){
+          var o=axes[a][1],d=axes[a][2],lo=mn[axes[a][0]],hi=mx[axes[a][0]];
+          if(Math.abs(d)<1e-12){if(o<lo||o>hi){miss=true;break;}continue;}
+          var ta=(lo-o)/d,tb=(hi-o)/d;
+          if(ta>tb){var tmp=ta;ta=tb;tb=tmp;}
+          if(ta>tNear)tNear=ta;
+          if(tb<tFar)tFar=tb;
+          if(tNear>tFar){miss=true;break;}
+        }
+        if(miss)continue;
+        if(rayHitsMesh(cand,camPos,dir,dist-eps)){blocker=cand;break;}
+      }
+      if(blocker){
+        counts[blocker.userData.sid]=(counts[blocker.userData.sid]||0)+1;
+        if(ci===0)centreBlocker=blocker.userData.sid;
+      }else unblocked.push(it.sm);
+    });
+    tipSamples=unblocked.length?unblocked:null;
+    /* Fade a blocker only when it genuinely hides the target: most of
+       the face, or the centre plus a real share, or nearly everything
+       (a thin vessel crossing one corner is left alone and the arrow
+       tip simply avoids it). Then re-test with it removed, so the
+       next layer down is judged on its own. */
+    var added=false,topSid=null,topCount=0;
+    Object.keys(counts).forEach(function(sid){
+      if(counts[sid]>topCount){topCount=counts[sid];topSid=sid;}
+      if(counts[sid]>=5||
+         (sid===centreBlocker&&counts[sid]>=3)||
+         (unblocked.length<=2&&counts[sid]>=2)){
+        faded[sid]=true;added=true;
+      }
+    });
+    if(!added&&unblocked.length===0&&topSid){
+      faded[topSid]=true;added=true; /* nothing visible: peel one layer */
+    }
+    if(!added)break;
+  }
+  return {ids:faded,tipSamples:tipSamples};
+}
+function updateOcclusion(force,camPosOverride,minAngle){
+  var s=current;
+  if(!s||!modelLoaded)return;
+  var camPos=camPosOverride||camera.position;
+  var dir=camPos.clone().sub(s.focus);
+  if(dir.lengthSq()<1e-9)return;
+  dir.normalize();
+  var key=occLayerKey();
+  if(!force&&occLastSid===s.id&&occLastLayerKey===key&&occLastDir&&
+     occLastDir.angleTo(dir)<(minAngle||0.05))return;
+  occLastAt=performance.now();
+  var res=null;
+  try{res=computeOccluders(s,camPos);}catch(e){res=null;}
+  if(!res)return;
+  occLastDir=dir;occLastSid=s.id;occLastLayerKey=key;
+  var changed=false;
+  Object.keys(res.ids).forEach(function(id){
+    if(!occluderIds[id])changed=true;
+  });
+  Object.keys(occluderIds).forEach(function(id){
+    if(!res.ids[id])changed=true;
+  });
+  occluderIds=res.ids;
+  visibleTipSamples=res.tipSamples;
+  if(changed)setHighlight(s); /* remove/restore the coverings */
+  else updateMarker(true);    /* tip pool refreshed */
+  needsRender=true;
+}
+
 /* ---------- atlas arrow + name label ----------
    One bold arrow points at the asked / studied structure in both quiz
    and study views — the outline alone was too easy to miss on a phone.
@@ -2128,6 +2367,11 @@ function setHighlight(s){
    finished; in study (or after answering) the name label sits at the
    arrow's tail instead of the old thin leader line. */
 var labelsOn=true,labelVisible=false,labelW=0,labelH=0;
+var hudH=104; /* stage HUD height, kept clear of the name label */
+function measureHud(){
+  var el=$('stageHud');
+  if(el&&el.offsetHeight>0)hudH=el.offsetHeight;
+}
 var labelEl=$('structLabel'),markerSvg=$('markerSvg'),modelPageEl=$('modelPage'),
     stageEl=$('stage');
 var arrowCase=$('arrowCase'),arrowShaft=$('arrowShaft'),
@@ -2152,6 +2396,7 @@ function showLabelFor(s){
      and the box then overflows the stage edge once repositioned. */
   labelEl.style.left='8px';labelEl.style.top='8px';
   labelW=labelEl.offsetWidth;labelH=labelEl.offsetHeight; /* measured once, not per frame */
+  measureHud();
   updateMarker(true);
 }
 /* Surface samples (point + normal) for the arrow tip, built lazily per
@@ -2231,21 +2476,30 @@ function updateMarker(snap){
   var radius=(isFinite(s.radius)&&s.radius>0)?Math.max(s.radius,0.02):0.1;
   /* Pick the sample that faces the camera best, preferring points near
      the structure's centre so the arrow lands on its body — for a thin
-     nerve, on the nerve itself, not a neighbouring vessel. */
+     nerve, on the nerve itself, not a neighbouring vessel. Points the
+     occlusion check verified as genuinely visible are preferred, so
+     the tip never lands on a covering structure; the full sample set
+     is only a fallback mid-rotation, before the next occlusion check. */
   var samples=[];
   try{samples=arrowSamples(s)||[];}catch(e){samples=[];}
-  var best=null,bestScore=-1e9;
-  for(var i=0;i<samples.length;i++){
-    var sm=samples[i];
-    _mv.copy(centroid).addScaledVector(_mv2.copy(sm.p).sub(centroid),grow);
-    _camDir.copy(camera.position).sub(_mv);
-    if(_camDir.lengthSq()<1e-12)continue;
-    _camDir.normalize();
-    var facing=sm.n.dot(_camDir);
-    if(!isFinite(facing)||facing<0.12)continue; /* back-facing */
-    var score=facing-0.5*((isFinite(sm.d)?sm.d:0)/radius);
-    if(score>bestScore){bestScore=score;best=sm;}
+  function pickTip(list){
+    var best=null,bestScore=-1e9;
+    for(var i=0;i<list.length;i++){
+      var sm=list[i];
+      _mv.copy(centroid).addScaledVector(_mv2.copy(sm.p).sub(centroid),grow);
+      _camDir.copy(camera.position).sub(_mv);
+      if(_camDir.lengthSq()<1e-12)continue;
+      _camDir.normalize();
+      var facing=sm.n.dot(_camDir);
+      if(!isFinite(facing)||facing<0.12)continue; /* back-facing */
+      var score=facing-0.5*((isFinite(sm.d)?sm.d:0)/radius);
+      if(score>bestScore){bestScore=score;best=sm;}
+    }
+    return best;
   }
+  var best=(visibleTipSamples&&visibleTipSamples.length)
+    ?pickTip(visibleTipSamples):null;
+  if(!best)best=pickTip(samples);
   if(best){
     _mv.copy(centroid).addScaledVector(_mv2.copy(best.p).sub(centroid),grow);
   }else{ /* no usable surface point: anchor / bounding-box centre */
@@ -2281,14 +2535,21 @@ function updateMarker(snap){
      rotating. Length scales with the stage, shorter on a phone. */
   var len=Math.max(64,Math.min(106,Math.min(W,H)*0.26));
   var diag=len*0.7071;
+  /* The name label must stay clear of the stage HUD (question/score
+     row and Layers/Isolate/Overview buttons along the bottom): it
+     previously clamped down over them. hudTop is the first row the
+     label may not enter. */
+  var hudTop=H-hudH-6;
   function tailFits(dx,dy){
     var ex=tx+dx*diag,ey=ty+dy*diag;
     /* The label sits beyond the tail (above it or below it), never
        beside it: on a phone a long name beside the tail clamped back
-       over the arrowhead and hid the very point being named. */
-    var needY=labelVisible?labelH+20:14;
-    return ex>=14&&ex<=W-14&&
-           ey>=(dy<0?needY:14)&&ey<=H-(dy>0?needY:14);
+       over the arrowhead and hid the very point being named. A tail
+       pointing down only fits if the label below it still clears
+       the HUD, otherwise the arrow swings to point from above. */
+    var topNeed=(dy<0&&labelVisible)?labelH+20:14;
+    var botLimit=dy>0?(labelVisible?hudTop-labelH-12:hudTop-4):H-14;
+    return ex>=14&&ex<=W-14&&ey>=topNeed&&ey<=botLimit;
   }
   if(!tailFits(markerDirX,markerDirY)){
     var cands=[[tx<W/2?-1:1,-1],[tx<W/2?1:-1,-1],
@@ -2321,7 +2582,8 @@ function updateMarker(snap){
     labelX=markerDirX<0?tailX-labelW:tailX;
     labelY=markerDirY<0?tailY-labelH-10:tailY+10;
     labelX=Math.max(8,Math.min(labelX,Math.max(8,W-labelW-8)));
-    labelY=Math.max(8,Math.min(labelY,Math.max(8,H-labelH-8)));
+    /* never over the HUD row/buttons at the bottom of the stage */
+    labelY=Math.max(8,Math.min(labelY,Math.max(8,hudTop-labelH-4)));
   }
   var key=[tx,ty,tailX,tailY,W,H,labelVisible?1:0,labelX,labelY]
     .map(function(v){return Math.round(v*2)/2;}).join('|');
@@ -2409,6 +2671,10 @@ function flyToStructure(s,instant){
   else{margin=1.60;minDist=0.35;}
   var pos=s.focus.clone().add(dir.multiplyScalar(
     fitDistance(s.dims,dir,margin,minDist)));
+  /* Dissect away whatever covers the target from this default view
+     before the question is seen, so the arrow points at the structure
+     itself, not at the muscle/bone lying over it. */
+  if(current===s)updateOcclusion(true,pos);
   if(instant){
     flight=null;camera.position.copy(pos);controls.target.copy(s.focus);
     /* Orient now, not on the next rendered frame, so the arrow drawn
@@ -2421,7 +2687,9 @@ function flyToStructure(s,instant){
 function flyOverview(){
   var dir=new THREE.Vector3(0.3,0.12,1).normalize();
   var center=new THREE.Vector3(0,0,0);
-  flyTo(center.clone().add(dir.multiplyScalar(fitDistance([0.67,0.88,0.26],dir,1.76))),center,1.1);
+  var pos=center.clone().add(dir.multiplyScalar(fitDistance([0.67,0.88,0.26],dir,1.76)));
+  if(current)updateOcclusion(true,pos);
+  flyTo(pos,center,1.1);
 }
 renderer.domElement.addEventListener('pointerdown',function(){flight=null;});
 renderer.domElement.addEventListener('wheel',function(){flight=null;},{passive:true});
@@ -2595,7 +2863,7 @@ function buildCatPage(cat){
   var c=CATS.filter(function(x){return x.cat===cat;})[0];
   var iso={
     Bone:'Shown as a clean skeleton — everything covering the bones is removed.',
-    Muscle:'Muscles over the skeleton, nerves and vessels removed; neighbouring muscles stay clear.',
+    Muscle:'Muscles over the skeleton, nerves and vessels removed; neighbouring muscles stay clear, and a muscle covering the asked one is removed so it can be seen.',
     Joint:'Bones and joint structures, covering muscle removed.',
     Ligament:'Bones and ligaments, covering muscle removed.',
     Nerve:'Nerves traced over the skeleton, covering muscle removed; neighbouring nerves stay clear.',
@@ -2777,6 +3045,7 @@ $('summaryHomeBtn').addEventListener('click',function(){sndClick();navigate({pag
 $('overviewBtn').addEventListener('click',function(){sndClick();flyOverview();});
 function setIsolate(v){
   isolateSelected=v;syncLayerUI();sndClick();setHighlight(current);
+  updateOcclusion(true);
 }
 $('layersBtn').addEventListener('click',function(){
   var panel=$('layersPanel'),open=!panel.classList.contains('open');
@@ -2799,6 +3068,7 @@ $('isolateBtn').addEventListener('click',function(){setIsolate(!isolateSelected)
 $('lpIsolateBtn').addEventListener('click',function(){setIsolate(!isolateSelected);});
 $('resetLayersBtn').addEventListener('click',function(){
   applyDefaultLayers(current);sndClick();setHighlight(current);
+  updateOcclusion(true);
 });
 $('resetViewBtn').addEventListener('click',function(){
   sndClick();
@@ -3048,7 +3318,8 @@ renderer.domElement.addEventListener('pointerup',function(e){
   var r=renderer.domElement.getBoundingClientRect();
   var p=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
   ray.setFromCamera(p,camera);
-  var pickable=allMeshes.filter(function(m){return m.userData.sid&&m.visible&&(m.material.opacity>0.35||(current&&m.userData.cat===current.cat&&m.material.opacity>0.05));});
+  /* removed coverings are tap-through: the tap lands on the target */
+  var pickable=allMeshes.filter(function(m){return m.userData.sid&&m.visible&&!occluderIds[m.userData.sid]&&(m.material.opacity>0.35||(current&&m.userData.cat===current.cat&&m.material.opacity>0.05));});
   var hits=ray.intersectObjects(pickable,false);
   if(hits.length){
     var sid=hits[0].object.userData.sid;
@@ -3100,6 +3371,7 @@ function resize(){
      hidden stage. ResizeObserver / showPage call again when shown. */
   if(!(w>=40&&h>=40))return;
   stageW=w;stageH=h;
+  measureHud();
   if(w!==lastResizeW||h!==lastResizeH){
     lastResizeW=w;lastResizeH=h;
     applyPixelRatio();
@@ -3172,7 +3444,7 @@ function animate(){
         _flightQ.identity().slerp(flight.q,e));
       var r=flight.fromR+(flight.toR-flight.fromR)*e;
       camera.position.copy(controls.target).addScaledVector(_flightDir,r);
-      if(k>=1)flight=null;
+      if(k>=1){flight=null;occCheckPending=true;}
     }
     if(fadeActive){
       /* Only while layer opacities settle — not 683 material writes
@@ -3182,7 +3454,10 @@ function animate(){
         var m=allMeshes[mi];
         var target=m.userData.targetOpacity,cur=m.material.opacity;
         if(Math.abs(target-cur)>0.004){
-          m.material.opacity=cur+(target-cur)*Math.min(1,dt*7);
+          /* wall-clock fade (rawDt, not the capped dt): on a slow
+             device a per-frame fade would keep the renderer busy
+             re-drawing for many seconds instead of settling */
+          m.material.opacity=cur+(target-cur)*Math.min(1,rawDt*7);
           settling=true;needsRender=true;
         }else m.material.opacity=target;
         m.material.transparent=m.material.opacity<0.99||m.renderOrder===6;
@@ -3196,6 +3471,18 @@ function animate(){
        full 2x resolution + tissue detail and draw one sharp frame. */
     if(fastMode&&!pointerDown&&!flight&&now-lastMoveAt>170){
       setFastMode(false);
+      updateOcclusion(false,null,0.03); /* exact for the settled angle */
+    }
+    /* Occlusion follows rotation: removed coverings are restored when
+       they no longer block, new coverings are removed as they swing in
+       front. Throttled and angle-gated so it never lags the drag. */
+    if(!flight&&current){
+      if(occCheckPending){
+        occCheckPending=false;
+        updateOcclusion(false);
+      }else if((pointerDown||fastMode)&&now-occLastAt>350){
+        updateOcclusion(false,null,0.16);
+      }
     }
     /* The arrow is checked on every frame, rendered or idle: it tracks
        rotation, zoom and camera flight, self-heals if anything hid it,
