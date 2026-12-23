@@ -402,7 +402,7 @@
             <span><i class="dot" style="background:#f2c14e"></i>Nerve</span>
             <span><i class="dot" style="background:#c0392b"></i>Artery</span>
             <span><i class="dot" style="background:#3b82c4"></i>Vein</span>
-            <span><i class="dot" style="background:transparent;border:2px solid var(--ink)"></i>Highlighted</span>
+            <span><i class="dot" style="background:rgba(56,189,248,.28);border:2px solid #38bdf8;box-shadow:0 0 0 1.5px #14181d"></i>Highlighted</span>
           </div>
           <p>3D model: <a href="https://www.z-anatomy.com/" target="_blank" rel="noopener">Z-Anatomy</a> —
             the libre 3D atlas of anatomy (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>),
@@ -466,7 +466,7 @@
       <div id="quizUI" class="card">
         <div class="card-label"><span><span id="qCatLabel">Structure</span> · <span id="qCat"></span></span><span class="drag">Drag to rotate</span></div>
         <h2 class="q-title" id="question">Name the highlighted <span class="cat" id="qCatWord">structure</span></h2>
-        <p class="sub">Outlined and enlarged a little, in its own colour — spelling slips are forgiven.</p>
+        <p class="sub">Marked with a high-contrast outline and enlarged a little, in its own colour — spelling slips are forgiven.</p>
         <form id="answerRow" autocomplete="off">
           <input id="answer" type="text" placeholder="Type the name…" aria-label="Your answer"
                  autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
@@ -517,7 +517,7 @@
           <span><i class="dot" style="background:#f2c14e"></i>Nerve</span>
           <span><i class="dot" style="background:#c0392b"></i>Artery</span>
           <span><i class="dot" style="background:#3b82c4"></i>Vein</span>
-          <span><i class="dot" style="background:transparent;border:2px solid var(--ink)"></i>Highlighted</span>
+          <span><i class="dot" style="background:rgba(56,189,248,.28);border:2px solid #38bdf8;box-shadow:0 0 0 1.5px #14181d"></i>Highlighted</span>
         </div>
         <p style="margin:0">3D model: <a href="https://www.z-anatomy.com/" target="_blank" rel="noopener">Z-Anatomy</a> —
           the libre 3D atlas of anatomy (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>),
@@ -1499,16 +1499,28 @@ var scene=new THREE.Scene();
 var camera=new THREE.PerspectiveCamera(40,1,0.02,25);
 camera.position.set(0.35,0.12,1.9);
 var renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,
-  powerPreference:'high-performance',stencil:false});
-/* Render at up to 2x device pixels: capping lower (or dropping the ratio
-   mid-session) is what made the model look blurry on phones. */
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  powerPreference:'high-performance',stencil:false,precision:'highp'});
+/* Render at the phone's full device pixel ratio (up to 3x): thin nerves
+   and vessels are only a few pixels wide, so capping at 2x on a 3x
+   screen is exactly what made them look fuzzy. A total-pixel budget
+   keeps large desktop windows from rendering an enormous framebuffer;
+   a phone-sized canvas always gets its full ratio. */
+var softwareGL=false,pixelRatioCap=3;
+function applyPixelRatio(){
+  var w=container.clientWidth||1,h=container.clientHeight||1;
+  var ratio=softwareGL?1:Math.min(window.devicePixelRatio||1,pixelRatioCap,
+    Math.sqrt(7500000/Math.max(1,w*h)));
+  renderer.setPixelRatio(Math.max(1,ratio));
+}
+applyPixelRatio();
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFShadowMap;
 renderer.shadowMap.autoUpdate=false;
 if('outputColorSpace' in renderer)renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.1;
+/* Neutral tone mapping keeps artery red / vein blue / nerve yellow
+   saturated where ACES washed thin structures out to mud. */
+renderer.toneMapping=('NeutralToneMapping' in THREE)?THREE.NeutralToneMapping:THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.12;
 container.appendChild(renderer.domElement);
 try{
   var gl=renderer.getContext();
@@ -1516,7 +1528,7 @@ try{
   var rname=(dbg?String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)):'')+
     ' '+String(gl.getParameter(gl.RENDERER)||'');
   if(/swiftshader|llvmpipe|software/i.test(rname)){
-    renderer.setPixelRatio(1);
+    softwareGL=true;applyPixelRatio();
     renderer.shadowMap.enabled=false;
   }
 }catch(e){}
@@ -1556,28 +1568,65 @@ var CAT_COLORS={
   Muscle:{base:0x9c3524,muted:0x653026,rough:0.5,env:0.45},
   Joint:{base:0xa9c6d2,muted:0x6d858f,rough:0.36,env:0.5},
   Ligament:{base:0xe0cfa6,muted:0xa69572,rough:0.55,env:0.4},
-  Nerve:{base:0xf0c94f,muted:0xa8893c,rough:0.4,env:0.5},
-  Artery:{base:0xc23a2a,muted:0x7d3a30,rough:0.34,env:0.55},
-  Vein:{base:0x3f7fbf,muted:0x3d5a76,rough:0.32,env:0.55}
+  Nerve:{base:0xf6c93c,muted:0xb08a2e,rough:0.34,env:0.55},
+  Artery:{base:0xd92c1e,muted:0x8f3527,rough:0.28,env:0.6},
+  Vein:{base:0x2e7fd6,muted:0x3d6285,rough:0.26,env:0.6}
 };
 function shade(hex,amt){var c=new THREE.Color(hex);c.offsetHSL(0,0,amt);return c;}
 
-/* Transparent outline: a thin back-face shell pushed slightly out along
-   normals, drawn through overlying tissue so the whole course stays
-   readable. It is see-through and colourless (white on dark, near-black
-   on light) so it never recolours the structure — a nerve stays nerve
-   yellow, with no solid yellow highlight laid over it. */
-var outlineMat=new THREE.MeshBasicMaterial({
-  color:0xffffff,side:THREE.BackSide,transparent:true,opacity:0.55,depthTest:false,depthWrite:false});
-outlineMat.onBeforeCompile=function(shader){
-  shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',
-    '#include <begin_vertex>\n transformed += normal * 0.0022;');
+/* High-contrast highlight, per system. A single white outline vanished
+   against ivory bone (and a black one would vanish against the dark
+   stage), so every system gets TWO translucent back-face shells pushed
+   out along the normals: an inner band that contrasts with the tissue
+   and an outer band that contrasts with the stage, in both themes.
+   Bone/ligament (ivory): ice-blue inner, charcoal outer. Nerve
+   (yellow): charcoal inner, white outer. Artery/vein/muscle: white
+   inner, charcoal outer. Joint (pale blue): deep blue inner, white
+   outer. A faint front-face tint shell in the same accent separates
+   the whole asked bone from its identical ivory neighbours while its
+   own colour stays clearly visible — no opaque fill anywhere. */
+var HL_STYLE={
+  Bone:     {inner:0x1fa2ff,outer:0x10141a,tint:0x2ea8ff,tintOp:0.20,ringDark:0x38bdf8,ringLight:0x0369a1,glow:0.10},
+  Ligament: {inner:0x1fa2ff,outer:0x10141a,tint:0x2ea8ff,tintOp:0.18,ringDark:0x38bdf8,ringLight:0x0369a1,glow:0.12},
+  Joint:    {inner:0x0b4fa8,outer:0xffffff,tint:0x2563eb,tintOp:0.16,ringDark:0x38bdf8,ringLight:0x0369a1,glow:0.15},
+  Nerve:    {inner:0x10141a,outer:0xffffff,tint:0xffffff,tintOp:0.13,ringDark:0xffffff,ringLight:0x10141a,glow:0.42},
+  Artery:   {inner:0xffffff,outer:0x10141a,tint:0xffffff,tintOp:0.11,ringDark:0xffffff,ringLight:0x10141a,glow:0.38},
+  Vein:     {inner:0xffffff,outer:0x10141a,tint:0xffffff,tintOp:0.11,ringDark:0xffffff,ringLight:0x10141a,glow:0.42},
+  Muscle:   {inner:0xffffff,outer:0x10141a,tint:0xffffff,tintOp:0.09,ringDark:0xffffff,ringLight:0x10141a,glow:0.22}
 };
+function shellMaterial(color,side,opacity,push,depthTest){
+  var m=new THREE.MeshBasicMaterial({color:color,side:side,transparent:true,
+    opacity:opacity,depthTest:depthTest,depthWrite:false});
+  m.onBeforeCompile=function(shader){
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n transformed += normal * '+push.toFixed(4)+';');
+  };
+  /* distinct push per material must not share a cached program */
+  m.customProgramCacheKey=function(){return 'shell'+push;};
+  return m;
+}
+var outlineMats={};
+Object.keys(HL_STYLE).forEach(function(cat){
+  var st=HL_STYLE[cat];
+  var thin=(cat==='Nerve'||cat==='Artery'||cat==='Vein'||cat==='Ligament');
+  outlineMats[cat]={
+    inner:shellMaterial(st.inner,THREE.BackSide,0.95,thin?0.0044:0.0032,false),
+    outer:shellMaterial(st.outer,THREE.BackSide,0.92,thin?0.0080:0.0060,false),
+    tint:shellMaterial(st.tint,THREE.FrontSide,st.tintOp,0.0012,true)
+  };
+});
 function outlineFor(mesh){
   if(!mesh.userData.outline){
-    var o=new THREE.Mesh(mesh.geometry,outlineMat);
-    o.renderOrder=5;o.visible=false;o.frustumCulled=false;
-    mesh.add(o);mesh.userData.outline=o;
+    var mats=outlineMats[mesh.userData.cat]||outlineMats.Muscle;
+    var grp=new THREE.Group();
+    var outer=new THREE.Mesh(mesh.geometry,mats.outer);
+    outer.renderOrder=4;outer.frustumCulled=false;grp.add(outer);
+    var inner=new THREE.Mesh(mesh.geometry,mats.inner);
+    inner.renderOrder=5;inner.frustumCulled=false;grp.add(inner);
+    var tint=new THREE.Mesh(mesh.geometry,mats.tint);
+    tint.renderOrder=7;tint.frustumCulled=false;grp.add(tint);
+    grp.visible=false;
+    mesh.add(grp);mesh.userData.outline=grp;
   }
   return mesh.userData.outline;
 }
@@ -1659,10 +1708,10 @@ function buildFromGLTF(gltf){
 }
 
 /* highlight ring + dot */
-var ring=new THREE.Mesh(new THREE.TorusGeometry(1,0.013,10,56),
-  new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.8,depthTest:false}));
+var ring=new THREE.Mesh(new THREE.TorusGeometry(1,0.022,12,64),
+  new THREE.MeshBasicMaterial({color:0x38bdf8,transparent:true,opacity:0.95,depthTest:false}));
 ring.renderOrder=20;ring.visible=false;scene.add(ring);
-var dot=new THREE.Mesh(new THREE.SphereGeometry(0.005,16,12),
+var dot=new THREE.Mesh(new THREE.SphereGeometry(0.007,16,12),
   new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.9,depthTest:false}));
 dot.renderOrder=21;dot.visible=false;scene.add(dot);
 
@@ -1740,7 +1789,7 @@ function contextOpacity(hlCat,cat){
   if(isolateSelected)return 0;
   var st=layerState[cat]||'show';
   if(st==='hide')return 0;
-  if(st==='fade')return cat==='Bone'?0.13:(cat==='Muscle'?0.09:0.2);
+  if(st==='fade')return cat==='Bone'?0.07:(cat==='Muscle'?0.09:0.2);
   return 1;
 }
 function setHighlight(s){
@@ -1760,7 +1809,7 @@ function setHighlight(s){
        bone/muscle/joint) around its centroid; only the transparent
        outline shell marks it. Everything else returns to true size. */
     var grow=on?((m.userData.cat==='Nerve'||m.userData.cat==='Artery'||
-      m.userData.cat==='Vein'||m.userData.cat==='Ligament')?1.07:1.05):1;
+      m.userData.cat==='Vein'||m.userData.cat==='Ligament')?1.11:1.06):1;
     m.scale.setScalar(grow);
     m.position.copy(m.userData.centroid).multiplyScalar(1-grow);
     /* Highlighted stays in the transparent pass at opacity 1 so it draws
@@ -1773,13 +1822,26 @@ function setHighlight(s){
     else{
       m.material.color.copy(m.userData.baseColor);
       if(s&&m.userData.cat===s.cat){
-        var dim=(s.cat==='Bone')?0.9:((s.cat==='Joint'||s.cat==='Ligament')?0.72:0.45);
+        var dim=(s.cat==='Bone')?0.8:((s.cat==='Joint'||s.cat==='Ligament')?0.78:0.5);
         m.material.color.multiplyScalar(dim);
       }
     }
     if(light&&!on)m.material.color.multiplyScalar(m.userData.cat==='Bone'?0.58:0.8);
-    m.material.emissive.setHex(0x000000);
-    m.material.emissiveIntensity=0;
+    /* Emissive definition: the asked structure glows in its own colour
+       (bone only faintly, its ice-blue tint does the work), and every
+       nerve/vessel keeps a floor of its own colour so thin tubes never
+       fall to muddy black on their shadow side. */
+    var hl=HL_STYLE[m.userData.cat]||HL_STYLE.Muscle;
+    if(on){
+      m.material.emissive.copy(m.userData.baseColor);
+      m.material.emissiveIntensity=hl.glow;
+    }else if(m.userData.cat==='Nerve'||m.userData.cat==='Artery'||m.userData.cat==='Vein'){
+      m.material.emissive.copy(m.userData.baseColor);
+      m.material.emissiveIntensity=op>0.5?0.09:0.04;
+    }else{
+      m.material.emissive.setHex(0x000000);
+      m.material.emissiveIntensity=0;
+    }
     m.renderOrder=on?6:(op<0.99?4:1);
     m.castShadow=(m.userData.cat==='Muscle'||m.userData.cat==='Bone')&&op>0.5;
     if(on)outlineFor(m).visible=true;
@@ -1787,6 +1849,9 @@ function setHighlight(s){
   });
   renderer.shadowMap.needsUpdate=true;
   if(s&&s.focus){
+    var hl2=HL_STYLE[s.cat]||HL_STYLE.Muscle;
+    ring.material.color.set(light?hl2.ringLight:hl2.ringDark);
+    dot.material.color.set(light?hl2.ringLight:hl2.ringDark);
     ring.visible=dot.visible=true;
     ring.position.copy(s.focus);dot.position.copy(s.focus);
     var rs=Math.max(0.016,Math.min(s.radius*0.38,0.11));
@@ -1857,19 +1922,23 @@ function dirFor(s){
   }[s.view]||[sign*0.22,0.1,1];
   return new THREE.Vector3(v[0],v[1],v[2]).normalize();
 }
-function fitDistance(dims,dir){
+function fitDistance(dims,dir,margin,minDist){
   var vfov=camera.fov*Math.PI/180;
   var tanV=Math.tan(vfov/2);
   var tanH=tanV*Math.max(camera.aspect,0.4);
   /* projected half-extents of the bounding box for this view direction */
   var halfH=dims[1]/2+Math.abs(dir.y)*Math.max(dims[0],dims[2])/2;
   var halfW=(Math.abs(dir.z)*dims[0]+Math.abs(dir.x)*dims[2])/2+0.012;
-  var dist=Math.max(halfH/tanV,halfW/tanH)*1.38+0.03;
-  return Math.min(3.2,Math.max(0.34,dist));
+  var dist=Math.max(halfH/tanV,halfW/tanH)*(margin||1.38)+0.03;
+  return Math.min(3.2,Math.max(minDist||0.34,dist));
 }
 function flyToStructure(s,instant){
   var dir=dirFor(s);
-  var pos=s.focus.clone().add(dir.multiplyScalar(fitDistance(s.dims,dir)));
+  /* Thin nerves/vessels are framed closer so their course fills the
+     phone screen instead of sitting small in a wide margin. */
+  var thin=(s.cat==='Nerve'||s.cat==='Artery'||s.cat==='Vein'||s.cat==='Ligament');
+  var pos=s.focus.clone().add(dir.multiplyScalar(
+    fitDistance(s.dims,dir,thin?1.16:(s.cat==='Bone'?1.34:1.3),thin?0.2:0.3)));
   if(instant){flight=null;camera.position.copy(pos);controls.target.copy(s.focus);}
   else flyTo(pos,s.focus.clone());
 }
@@ -2523,13 +2592,12 @@ function applyTheme(dark){
   document.body.setAttribute('data-theme',dark?'dark':'light');
   $('themeBtn').setAttribute('aria-pressed',dark);
   renderer.setClearColor(0x000000,0);
-  renderer.toneMappingExposure=dark?1.1:1.02;
+  renderer.toneMappingExposure=dark?1.12:1.04;
   hemi.intensity=dark?0.5:0.8;
   key.intensity=dark?2.9:2.5;
   rim.intensity=dark?1.9:1.2;
-  outlineMat.color.set(dark?0xffffff:0x111111);
-  ring.material.color.set(dark?0xffffff:0x111111);
-  dot.material.color.set(dark?0xffffff:0x111111);
+  /* outline/ring colours are per-system (HL_STYLE) and set in
+     setHighlight below, which applyTheme re-runs. */
   allMeshes.forEach(function(m){
     var cc=CAT_COLORS[m.userData.cat]||CAT_COLORS.Muscle;
     m.material.envMapIntensity=cc.env*(dark?1:1.35);
@@ -2544,6 +2612,7 @@ applyTheme(true);
 /* ============================== LOOP / RESIZE ============================== */
 function resize(){
   var w=container.clientWidth||1,h=container.clientHeight||1;
+  applyPixelRatio();
   renderer.setSize(w,h);
   camera.aspect=w/h;camera.updateProjectionMatrix();
 }
@@ -2566,19 +2635,25 @@ $('answer').addEventListener('focus',function(){
 var lastT=performance.now(),elapsed=0;
 var frameCount=0,frameTime=0,qualityChecked=false;
 function adaptQuality(dt){
-  /* Never drop the pixel ratio: that visibly softened the model, and the
-     old check sampled the first frames (shader compilation included),
-     so ordinary phones were degraded almost every load. Instead, after
-     a warm-up, a genuinely slow device loses only its shadows. */
+  /* Keep full resolution if at all possible: after a warm-up a slow
+     device first loses only its shadows, and only if it is still slow
+     does the pixel ratio step down (3 -> 2.5 -> 2, never below 2 on a
+     real GPU), so thin structures stay as sharp as the phone allows. */
   if(qualityChecked||route.page!=='model'||!modelLoaded)return;
   frameCount++;
   if(frameCount<=150)return; /* warm-up: compile + first flights */
   frameTime+=Math.min(dt,0.1);
-  if(frameCount>=210){
-    qualityChecked=true;
+  if(frameCount===210){
     if(frameTime/60>0.045&&renderer.shadowMap.enabled){
       renderer.shadowMap.enabled=false;
       allMeshes.forEach(function(m){m.material.needsUpdate=true;});
+    }
+    frameTime=0;
+  }else if(frameCount>=300){
+    qualityChecked=true;
+    if(frameTime/90>0.055&&pixelRatioCap>2&&!softwareGL){
+      pixelRatioCap=Math.max(2,pixelRatioCap-0.5);
+      resize();
     }
   }
 }
@@ -2610,7 +2685,12 @@ function animate(){
       m.visible=target>0||m.material.opacity>0.02;
     });
     if(current){
-      outlineMat.opacity=reduced?0.55:0.45+0.18*Math.sin(elapsed*4.2);
+      /* gentle pulse that never drops the outline toward invisible */
+      var pulse=reduced?1:0.88+0.12*Math.sin(elapsed*4.2);
+      Object.keys(outlineMats).forEach(function(c){
+        outlineMats[c].inner.opacity=0.95*pulse;
+        outlineMats[c].outer.opacity=0.92*pulse;
+      });
       var base=ring.userData.baseScale||0.15;
       var rs=base*(reduced?1:1+0.1*Math.sin(elapsed*4.2));
       ring.scale.set(rs,rs,rs);
