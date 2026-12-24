@@ -2738,9 +2738,42 @@ function checkAnswer(input,s){
   catWords.forEach(function(w){
     if(new RegExp('\\b'+w+'s?\\b').test(s.base.toLowerCase()))allowed[w]=true;
   });
-  var stated=input.toLowerCase().match(/\b(nerve|artery|vein|muscle|bone|ligament|joint)s?\b/g)||[];
+  /* "arteries" needs its own alternative: it does not contain "artery",
+     so "dorsal digital arteries" used to slip past this guard and count
+     correct for the dorsal digital veins. */
+  var stated=input.toLowerCase().match(/\b(nerve|artery|arteries|vein|muscle|bone|ligament|joint)s?\b/g)||[];
   for(var k=0;k<stated.length;k++){
-    if(!allowed[stated[k].replace(/s$/,'')])return{ok:false,exact:false,close:false};
+    var sys=stated[k]==='arteries'?'artery':stated[k].replace(/s$/,'');
+    if(!allowed[sys])return{ok:false,exact:false,close:false};
+  }
+  /* Omitting the system must not pass when the surname alone is shared:
+     normalize() strips nerve/artery/vein, so plain "axillary" used to
+     count correct for the axillary nerve, artery AND vein (16 such
+     shared surnames, incl. radial, ulnar, subclavian, trapezoid).
+     Unambiguous shorthand ("deltoid", "biceps brachii") still passes. */
+  if(!stated.length&&typeof STRUCTURES!=='undefined'){
+    var normBase=normalize(s.base),shared=false;
+    for(var q=0;q<STRUCTURES.length;q++){
+      if(STRUCTURES[q].base!==s.base&&normalize(STRUCTURES[q].base)===normBase){
+        shared=true;break;
+      }
+    }
+    if(shared){
+      var tol0=normBase.replace(/\s/g,'').length<=6?1:2;
+      /* an exact different structure ("trapezius" for trapezoid) is a
+         plain wrong answer below, not a missing system word */
+      var exactOther=false;
+      if(got!==normBase){
+        for(var r=0;r<STRUCTURES.length&&!exactOther;r++){
+          if(STRUCTURES[r].base===s.base)continue;
+          var of=[STRUCTURES[r].base].concat(STRUCTURES[r].aliases||[]);
+          for(var t=0;t<of.length;t++)
+            if(got===normalize(of[t])){exactOther=true;break;}
+        }
+      }
+      if(!exactOther&&(got===normBase||levenshtein(got,normBase)<=tol0))
+        return{ok:false,exact:false,close:true,system:true};
+    }
   }
   var forms=[s.name].concat(s.aliases||[]);
   var best=1e9,gotDigits=(got.match(/\d+/g)||[]).join(',');
@@ -3076,7 +3109,9 @@ $('answerRow').addEventListener('submit',function(e){
   }else{
     attempts++;streak=0;updateStatus();sndWrong();
     var inp=$('answer');inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake');
-    feedback('bad',res.close
+    feedback('bad',res.system
+      ?'<b>Close</b> \u2014 add the system word: artery, vein, nerve, ligament or bone?'
+      :res.close
       ?'<b>Very close</b> \u2014 check the spelling and try again.'
       :'<b>Not quite.</b> Follow the outline and try again'+(attempts>=2?' \u2014 or take a hint.':'.'));
     inp.select();
