@@ -2916,7 +2916,8 @@ function buildCatPage(cat){
     Vein:'Veins traced over the skeleton, covering muscle removed; neighbouring veins stay clear.'
   }[cat]||'';
   $('catLede').textContent=(c?c.sub+'. ':'')+iso+' Tap a structure to study it; use Layers on the model to bring systems back.';
-  var qn=Math.min(20,items.length);
+  var uniqBases={};items.forEach(function(x){uniqBases[x.base]=true;});
+  var qn=Math.min(20,Object.keys(uniqBases).length);
   $('catQuizBtn').textContent='Quiz '+pluralOf(cat).toLowerCase()+' \u00b7 '+qn+' questions';
   $('catQuizBtn').onclick=function(){sndClick();navigate({page:'model',mode:'quiz',cat:cat});};
   var sf=$('sideFilter');sf.innerHTML='';
@@ -2967,9 +2968,24 @@ function pool(){return quizCat==='all'?STRUCTURES.slice():catStructures(quizCat)
 function statusHTML(parts){
   return parts.map(function(p){return '<span>'+p+'</span>';}).join('<i class="sep"></i>');
 }
+var lastRoundBases={};
 function startRound(){
   clearTimeout(advanceTimer);
-  queue=shuffle(pool()).slice(0,ROUND_SIZE);
+  /* One question per structure per round: the catalogue holds both
+     sides of almost everything, and the side is shown on the card, so
+     asking the left clavicle after the right one is a free repeat.
+     Prefer structures not asked last round; fill from them only when
+     the pool is too small (joints have 12 unique structures). */
+  var shuffled=shuffle(pool()),seen={},picked=[];
+  [false,true].forEach(function(allowLast){
+    shuffled.forEach(function(s){
+      if(picked.length>=ROUND_SIZE||seen[s.base])return;
+      if(!allowLast&&lastRoundBases[s.base])return;
+      seen[s.base]=true;picked.push(s);
+    });
+  });
+  queue=picked;
+  lastRoundBases=seen;
   qIndex=0;score=0;streak=0;correctCount=0;missed=[];
   $('summary').classList.remove('show');
   $('studyUI').classList.remove('show');
