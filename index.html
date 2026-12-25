@@ -1464,7 +1464,14 @@ function aliasesFor(base,side,know){
   if(side!=='Midline'){
     out.push(side+' '+clean,clean+' '+side.toLowerCase());
   }
-  if(know){
+  /* Knowledge-base aliases only when the row IS this structure, a
+     head/part of it (deltoid, pec major), or a prefix shortening of
+     its name (superior trunk, annular ligament). A merely containing
+     parent row used to leak its aliases in: "radial" passed for the
+     deep branch of radial nerve, "metacarpal" for 11 structures,
+     "superior trunk" for its own divisions. */
+  if(know&&(know.exact||/\b(head|part) of\b/i.test(clean)||
+      clean.toLowerCase().indexOf(know.row[1].toLowerCase())===0)){
     out.push(know.row[1]);
     (know.row[5]||[]).forEach(function(a){out.push(a);});
   }
@@ -2773,6 +2780,26 @@ function checkAnswer(input,s){
       }
       if(!exactOther&&(got===normBase||levenshtein(got,normBase)<=tol0))
         return{ok:false,exact:false,close:true,system:true};
+    }
+  }
+  /* Same rule for a shared alias: "posterior interosseous" is a form
+     of both the nerve and the artery, and "suprascapular" of the
+     ligament as well as the nerve/artery/vein, so omitting the
+     system word prompts instead of passing. Same-system sharing
+     (deltoid parts, pec major heads) is unaffected. */
+  if(!stated.length&&typeof STRUCTURES!=='undefined'){
+    var ownForms=[s.base].concat(s.aliases||[]),isOwn=false;
+    for(var u=0;u<ownForms.length;u++)
+      if(got===normalize(ownForms[u])){isOwn=true;break;}
+    if(isOwn){
+      for(var v2=0;v2<STRUCTURES.length;v2++){
+        var oth=STRUCTURES[v2];
+        if(oth.base===s.base||oth.cat===s.cat)continue;
+        var othForms=[oth.base].concat(oth.aliases||[]);
+        for(var w2=0;w2<othForms.length;w2++)
+          if(got===normalize(othForms[w2]))
+            return{ok:false,exact:false,close:true,system:true};
+      }
     }
   }
   var forms=[s.name].concat(s.aliases||[]);
